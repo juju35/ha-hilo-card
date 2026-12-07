@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { loadCard } from "./load.mjs";
+import { source } from "./source.mjs";
+
+const {
+  HiloCard, HiloMiniCard, HlI18n, hlLang, hlT, hlPhase, hlEvent, hlMode, hlSeason, hlTier, hlRooms, hlFindChallenge, hlFindRole,
+  hlInSeason, hlTime, hlSceneSvg, hlMorph, HL_EDITOR_DEFAULTS, customElements,
+} = loadCard("hilo-card.js", [
+  "HiloCard", "HiloMiniCard", "HlI18n", "hlLang", "hlT", "hlPhase", "hlEvent", "hlMode", "hlSeason", "hlTier", "hlRooms",
+  "hlFindChallenge", "hlFindRole", "hlInSeason", "hlTime", "hlSceneSvg", "hlMorph", "HL_EDITOR_DEFAULTS",
+], { CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } } });
+
+const st = (state, attributes = {}) => ({ state, attributes, last_updated: new Date().toISOString() });
+const H = 3600000;
+// An event of the Hilo integration (pyhilo's Event.as_dict), `h` hours from now for the reduction's start.
+const event = (h, extra = {}) => {
+  const t = (x) => new Date(Date.now() + x * H).toISOString();
+  return {
+    event_id: 1, participating: true, mode: "Extrême", total_devices: 10, opt_out_devices: 2, allowed_kWh: 5, used_kWh: 2, reward: 0,
+    phases: { preheat_start: t(h - 2), preheat_end: t(h), reduction_start: t(h), reduction_end: t(h + 4), recovery_start: t(h + 4), recovery_end: t(h + 5),
+      pre_cold_start: "2099-12-31T00:00:00+00:00", appreciation_start: "2099-12-31T00:00:00+00:00" },
+    ...extra,
+  };
+};
+const hassWith = (state, events, extra = {}) => ({
+  language: "en", locale: { language: "en", time_format: "24" }, config: { currency: "CAD" }, themes: { darkMode: false },
+  states: { "sensor.defi_hilo": st(state, { next_events: events }), ...extra },
+});
+const html = (Card, config, hass) => {
+  const card = new Card();
+  card.setConfig({ type: "custom:hilo-card", ...config });
+  card.hass = hass;
+  return card.shadowRoot.innerHTML;
+};
+
+test("both cards and the editor are registered for the card picker", () => {
+  for (const tag of ["hilo-card", "hilo-mini-card", "hilo-card-editor"]) assert.ok(customElements.get(tag), tag);
+});
+
+test("I18N parity: every language has exactly the English keys and placeholders", () => {
+  const ref = HlI18n.en;
+  const holes = (v) => (String(v).match(/\{\w+\}/g) || []).sort();
+  for (const lang of ["fr", "de", "es", "sr", "sr-Latn", "it", "nl", "pt", "pl", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"]) {
+    assert.ok(HlI18n[lang], lang);
+    assert.deepEqual(Object.keys(HlI18n[lang]).sort(), Object.keys(ref).sort(), lang);
+    for (const k of Object.keys(ref)) {
+      assert.deepEqual(holes(HlI18n[lang][k]), holes(ref[k]), `${lang}.${k}`);
+      assert.ok(String(HlI18n[lang][k]).trim(), `${lang}.${k} is empty`);
+    }
+  }
+});
+
+test("Serbian: no Latin letters in sr (apart from Hilo, kWh and entity ids), no Cyrillic in sr-Latn", () => {
+  const ok = /\b(Hilo|kWh|sensor\.defi_hilo)\b|\{\w+\}/g;
+  for (const [k, v] of Object.entries(HlI18n.sr)) assert.ok(!/[A-Za-z]/.test(v.replace(ok, "")), `sr.${k}: ${v}`);
+  for (const [k, v] of Object.entries(HlI18n["sr-Latn"])) assert.ok(!/[\u0400-\u04ff]/.test(v), `sr-Latn.${k}: ${v}`);
+});
+
+test("language: the full code when known, else its base, else English; placeholders filled", () => {
+  assert.equal(hlLang("fr-CA"), "fr");
+  assert.equal(hlLang("sr-Latn"), "sr-Latn");
+  assert.equal(hlLang("ja"), "en");
+  assert.equal(hlT("fr", "devices", { n: 12 }), "12 appareils pilotés");
+});
+
+test("mode: Hilo's names in any language, Unknown left out", () => {
+  assert.equal(hlMode("Extrême"), "extreme");
+  assert.equal(hlMode("Audacieux"), "bold");
+  assert.equal(hlMode("Bold"), "bold");
+  assert.equal(hlMode("Modéré"), "moderate");
+  assert.equal(hlMode("Unknown"), null);
+  assert.equal(hlMode("auto"), null);
+});
+
+test("phase times: pyhilo's 2099 placeholder counts as no phase", () => {
+  assert.equal(hlTime("2099-12-31T00:00:00+00:00"), null);
+  assert.equal(hlTime("garbage"), null);
+  assert.equal(hlTime("2026-12-08T21:00:00Z"), Date.parse("2026-12-08T21:00:00Z"));
+});
+
+test("event: phases in ms, mode, allowance, devices; missing pre-heat falls back to the reduction", () => {
+  const e = hlEvent(st("scheduled", { next_events: [event(10)] }));
+  assert.equal(e.mode, "extreme");
+  assert.equal(e.allowed, 5);
+  assert.equal(e.devices, 10);
+  assert.equal(e.optOut, 2);
+  assert.equal(e.phases.pre_cold_start, null);
+  assert.equal(e.phases.reduction_end - e.phases.reduction_start, 4 * H);
+  const bare = event(10);
+  delete bare.phases.preheat_start;
+  assert.equal(hlEvent(st("scheduled", { next_events: [bare] })).phases.preheat_start, hlEvent(st("x", { next_events: [bare] })).phases.reduction_start);
+  assert.equal(hlEvent(st("off", { next_events: [] })), null);
+});
+
+test("phase: the sensor's state, `on` as reduction, off season when idle from April to November", () => {
+  const dec = new Date("2026-12-15T12:00:00");
+  const jul = new Date("2026-07-15T12:00:00");
+  assert.equal(hlPhase(st("reduction"), [{}], dec), "reduction");
+  assert.equal(hlPhase(st("on"), [{}], dec), "reduction");
+  assert.equal(hlPhase(st("off"), [], dec), "off");
+  assert.equal(hlPhase(st("off"), [], jul), "offseason");
+  assert.equal(hlPhase(st("scheduled"), [{}], jul), "scheduled");
+  assert.equal(hlPhase(st("unavailable"), [], dec), "unavailable");
+  assert.equal(hlPhase(undefined, [], dec), "unavailable");
+  assert.equal(hlPhase(st("weird"), [{}], dec), "scheduled");
+  assert.equal(hlInSeason(new Date("2026-03-31T12:00:00")), true);
+  assert.equal(hlInSeason(new Date("2026-04-01T12:00:00")), false);
+});
+
+test("season: the latest season of the reward history, its events and total", () => {
+  const s = hlSeason(st("10", { history: [{ season: 2025, events: [1, 2, 3], totalReward: 12.5 }, { season: 2024, events: [1], totalReward: 4 }] }));
+  assert.deepEqual({ ...s }, { label: "2025", events: 3, total: 12.5 });
+  assert.equal(hlSeason(st("0", {})), null);
+});
+
+test("tier: the current rate matched against the tier rates, above them a peak event", () => {
+  assert.equal(hlTier(st("0.0458"), st("0.0458"), st("0.0707")), "low");
+  assert.equal(hlTier(st("0.0707"), st("0.0458"), st("0.0707")), "medium");
+  assert.equal(hlTier(st("0.4521"), st("0.0458"), st("0.0707")), "high");
+  assert.equal(hlTier(undefined, st("0.0458"), st("0.0707")), null);
+});
+
+test("discovery: the challenge sensor, a renamed one by its next_events, roles behind the gateway's prefix", () => {
+  assert.equal(hlFindChallenge({ states: { "sensor.defi_hilo": st("off") } }), "sensor.defi_hilo");
+  assert.equal(hlFindChallenge({ states: { "sensor.my_challenge": st("off", { next_events: [] }) } }), "sensor.my_challenge");
+  const hass = { states: { "sensor.bureau_hilo_gateway_hilo_rate_current": st("0.1"), "sensor.hilo_energy_total": st("1") } };
+  assert.equal(hlFindRole(hass, "rate_current"), "sensor.bureau_hilo_gateway_hilo_rate_current");
+  assert.equal(hlFindRole(hass, "energy"), "sensor.hilo_energy_total");
+  assert.equal(hlFindRole(hass, "energy", { energy: "sensor.missing" }), null);
+});
+
+test("rooms: the per-device meters, total left out, the unknown source as other loads; `rooms` replaces them", () => {
+  const hass = { states: {
+    "sensor.hilo_energy_total": st("9"), "sensor.salon_hilo_energy_total": st("2", { friendly_name: "Salon Hilo Energy Total" }),
+    "sensor.unknown_source_tracker_hilo_energy_total": st("1"), "sensor.salon_hilo_energy": st("5"),
+  } };
+  const r = hlRooms(hass);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.map((x) => [x.entity, x.name, x.other]))), [
+    ["sensor.salon_hilo_energy_total", "Salon", false], ["sensor.unknown_source_tracker_hilo_energy_total", "Unknown source tracker", true]]);
+  assert.deepEqual([...hlRooms(hass, [{ entity: "sensor.salon_hilo_energy_total", name: "Living" }, "sensor.nope"]).map((x) => x.name)], ["Living"]);
+});
+
+test("render: a reduction shows its phases, the cursor, the allowance and what is left", () => {
+  const out = html(HiloCard, {}, hassWith("reduction", [event(-1)]));
+  assert.match(out, /phase-reduction/);
+  assert.match(out, /class="cursor"/);
+  assert.match(out, /Used \/ allowed/);
+  assert.match(out, /Remaining/);
+  assert.match(out, /Extreme −6 °C/);
+  assert.match(out, /10 devices controlled · 2 opted out/);
+});
+
+test("render: over the limit turns the bar and the tile red; a known reward replaces what is left", () => {
+  assert.match(html(HiloCard, {}, hassWith("reduction", [event(-1, { used_kWh: 6 })])), /pbar over[\s\S]*Over the limit/);
+  assert.match(html(HiloCard, {}, hassWith("recovery", [event(-4.5, { reward: 3.2 })])), /Reward[\s\S]*\$3\.20/);
+});
+
+test("render: pre-heating tells when the allowance will be known", () => {
+  assert.match(html(HiloCard, {}, hassWith("pre_heat", [event(1, { allowed_kWh: 0 })])), /Known about 30 min into pre-heating/);
+});
+
+test("render: the next event tomorrow in the subtitle, with the mode option overriding Hilo's", () => {
+  const out = html(HiloCard, { mode: "moderate" }, hassWith("scheduled", [event(24)]));
+  assert.match(out, /Tomorrow \d\d:\d\d–\d\d:\d\d · Moderate −3 °C/);
+});
+
+test("render: a missing challenge sensor says so, without a body", () => {
+  const out = html(HiloCard, {}, { language: "en", states: {} });
+  assert.match(out, /No Hilo challenge sensor found/);
+  assert.doesNotMatch(out, /class="section"/);
+});
+
+test("render: a name and hidden parts; the consumption folded until clicked", () => {
+  const extra = { "sensor.hilo_energy_total": st("24.8"), "sensor.salon_hilo_energy_total": st("6") };
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card", name: "Maison", show_devices: false });
+  card.hass = hassWith("reduction", [event(-1)], extra);
+  let out = card.shadowRoot.innerHTML;
+  assert.match(out, /Maison/);
+  assert.doesNotMatch(out, /devices controlled/);
+  assert.match(out, /24\.8 kWh today/);
+  assert.doesNotMatch(out, /class="rooms"/);
+  card._open = true;
+  card._sig = null;
+  card._update();
+  out = card.shadowRoot.innerHTML;
+  assert.match(out, /class="rooms"/);
+});
+
+test("mini card: compact by default, a zoom button, two rows in the grid", () => {
+  const card = new HiloMiniCard();
+  card.setConfig({ type: "custom:hilo-mini-card" });
+  card.hass = hassWith("reduction", [event(-1)]);
+  const out = card.shadowRoot.innerHTML;
+  assert.match(out, /data-action="zoom"/);
+  assert.doesNotMatch(out, /This winter/);
+  assert.equal(card.getCardSize(), 2);
+  assert.deepEqual({ ...card.getGridOptions() }, { columns: 6, min_columns: 6 });
+});
+
+test("scene: smoke while heating in season, none during the reduction or off season", () => {
+  assert.match(hlSceneSvg("pre_heat", true), /hl-smoke strong/);
+  assert.doesNotMatch(hlSceneSvg("reduction", true), /hl-smoke/);
+  assert.doesNotMatch(hlSceneSvg("off", false), /hl-smoke/);
+  assert.match(hlSceneSvg("off", false), /hl-sun/);
+});
+
+test("editor: defaults are left out of the YAML", () => {
+  const Editor = customElements.get("hilo-card-editor");
+  const ed = new Editor();
+  ed._config = { type: "custom:hilo-card" };
+  let sent;
+  ed.dispatchEvent = (e) => { sent = e; };
+  ed._valueChanged({ stopPropagation() {}, detail: { value: { ...HL_EDITOR_DEFAULTS, name: "", show_season: false } } });
+  assert.deepEqual({ ...sent.detail.config }, { type: "custom:hilo-card", show_season: false });
+});
+
+test("screenshot harness: every MDI icon the card names has a path", () => {
+  const shots = readFileSync(new URL("../scripts/screenshots.mjs", import.meta.url), "utf8");
+  const have = new Set([...shots.matchAll(/^\s*"([a-z0-9-]+)":\s*"M/gm)].map((m) => m[1]));
+  for (const [, name] of source.matchAll(/mdi:([a-z0-9-]+)/g)) assert.ok(have.has(name), `mdi:${name} has no path in scripts/screenshots.mjs`);
+});
+
+test("screenshots: every file in screenshots/ is rendered by the script (no orphan)", () => {
+  const shots = readFileSync(new URL("../scripts/screenshots.mjs", import.meta.url), "utf8");
+  let files = [];
+  try {
+    files = readdirSync(new URL("../screenshots/", import.meta.url)).filter((f) => !f.startsWith("."));
+  } catch {}
+  for (const f of files) {
+    const stem = f.replace(/\.(png|gif)$/, "").replace(/-dark$/, "");
+    assert.ok(shots.includes(`"${stem}"`), `screenshots/${f} is not rendered by scripts/screenshots.mjs`);
+  }
+});
+
+test("morph: keeps nodes of the same kind and updates their text", () => {
+  const mk = (tag, kids = [], text) => ({
+    nodeType: text === undefined ? 1 : 3, nodeName: text === undefined ? tag.toUpperCase() : "#text", nodeValue: text, localName: tag,
+    childNodes: kids, attributes: [], hasAttribute: () => false, setAttribute() {}, getAttribute: () => null, removeAttribute() {},
+    appendChild(n) { this.childNodes.push(n); }, replaceChild(n, o) { this.childNodes[this.childNodes.indexOf(o)] = n; },
+    removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+  });
+  const a = mk("div", [mk("span", [mk("", [], "old")])]);
+  const keep = a.childNodes[0];
+  hlMorph(a, mk("div", [mk("span", [mk("", [], "new")])]));
+  assert.equal(a.childNodes[0], keep);
+  assert.equal(keep.childNodes[0].nodeValue, "new");
+});

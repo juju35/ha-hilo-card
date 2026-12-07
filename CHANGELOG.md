@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 - 2026-12-08
+
+### Features
+- First release: `hilo-card` and its mini version `hilo-mini-card` for the [Hilo](https://www.hiloenergie.com/) integration ([dvd-dev/hilo](https://github.com/dvd-dev/hilo)), Hydro-Québec's peak-event service.
+- Illustrated header: the house and the Hilo gateway on a winter scene that follows the event's phase (warm windows and smoke while pre-heating, the house dimmed during the reduction, the gateway's ring in the phase color), the outdoor temperature, a summer scene off season; day or night with Home Assistant's theme.
+- The event: pre-heat, reduction and recovery on one bar sized by their real length, with the time cursor; the participation mode and its setback (from Hilo, or the `mode` option); the devices controlled and opted out.
+- The energy used against the allowance, then what is left (or how far over), and the reward once Hilo has computed it.
+- The winter: its events as 30 dots and the rewards earned (from the reward sensor's history); last winter's total off season.
+- Consumption, folded under its title: today's total and cost, the current rate (Flex D peak events included), the two tiers, the biggest rooms (the others summed, the loads Hilo does not see apart) and the age of the data.
+- Visual editor, automatic discovery of the Hilo entities (each can be overridden), 22 languages.
