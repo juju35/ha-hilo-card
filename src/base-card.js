@@ -3,7 +3,7 @@ import { hlEsc, hlFmtLang, hlLang, hlT } from "./i18n-helpers.js";
 import { hlFindChallenge, hlFindRole, hlRooms } from "./entity-discovery.js";
 import { hlMorph } from "./dom-patching.js";
 import { HL_BRAND, hlIsNight, hlSceneSvg } from "./illustrated-header.js";
-import { HL_ACTIVE, HL_COLORS, HL_MODES, HL_SEASON_EVENTS, hlClock, hlDay, hlEvent, hlInSeason, hlMode, hlMoney, hlNum, hlPhase, hlSeason, hlTier } from "./formatting.js";
+import { HL_ACTIVE, HL_COLORS, HL_MODES, HL_SEASON_EVENTS, hlClock, hlDayNumber, hlEvent, hlInSeason, hlMode, hlMoney, hlNum, hlPeriodKey, hlPhase, hlSeason, hlTier, hlZone } from "./formatting.js";
 
 // The card's redraw: every minute, so the timeline's cursor and the phase follow the clock between two state changes.
 export var HL_TICK = 60000;
@@ -63,6 +63,7 @@ export class HiloCard extends HTMLElement {
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
     }
     this._sig = null;
+    this._found = null;
     this._update();
   }
 
@@ -124,27 +125,42 @@ export class HiloCard extends HTMLElement {
 
   _s(id) { return id ? this._hass?.states?.[id] : undefined; }
 
-  _role(r) { return this._s(hlFindRole(this._hass, r, this._config.entities)); }
+  // The entity ids found by their name, kept while the set of entities stays the same: Home Assistant sends a new
+  // state object on every change in the home, and looking them up means reading every entity id.
+  _lookup(key, find) {
+    var states = this._hass?.states || {};
+    var n = Object.keys(states).length;
+    if (!this._found || this._found.n !== n) this._found = { n, ids: {} };
+    var ids = this._found.ids;
+    if (!(key in ids) || (typeof ids[key] === 'string' && !states[ids[key]])) ids[key] = find();
+    return ids[key];
+  }
+
+  _role(r) { return this._s(this._lookup(`role:${r}`, () => hlFindRole(this._hass, r, this._config.entities))); }
+
+  _tz() { return hlZone(this._hass); }
 
   // Everything the card draws, read once per render.
   _model() {
     var c = this._config, now = Date.now();
-    var id = c.entity || hlFindChallenge(this._hass);
+    var id = c.entity || this._lookup('challenge', () => hlFindChallenge(this._hass));
     var st = this._s(id);
     var events = st?.attributes?.next_events || [];
-    var phase = hlPhase(st, events, new Date(now));
+    var phase = hlPhase(st, events, new Date(now), this._tz());
     var ev = hlEvent(st);
     var rewards = this._role('rewards');
     var season = hlSeason(rewards);
     var mode = hlMode(c.mode) || ev?.mode || null;
     return {
       id, st, now, phase, ev, mode, rewards, season, color: HL_COLORS[phase] || HL_COLORS.off,
-      winter: hlInSeason(new Date(now)), currency: this._hass?.config?.currency || rewards?.attributes?.unit_of_measurement || 'CAD',
+      winter: hlInSeason(new Date(now), this._tz()), currency: this._hass?.config?.currency || rewards?.attributes?.unit_of_measurement || 'CAD',
       temp: c.show_temperature ? this._role('outdoor') : null,
     };
   }
 
-  _clock(t) { return hlClock(t, this._fmtLang(), this._hass?.locale); }
+  _clock(t) { return hlClock(t, this._fmtLang(), this._hass?.locale, this._tz()); }
+
+  _date(t, opt) { return new Date(t).toLocaleDateString(this._fmtLang(), { ...opt, timeZone: this._tz() }); }
 
   _money(v, m) { return hlMoney(v, this._fmtLang(), m.currency); }
 
@@ -155,7 +171,7 @@ export class HiloCard extends HTMLElement {
   // The subtitle: what comes next in the event, or the next event, or why nothing happens.
   _subtitle(m) {
     if (m.phase === 'unavailable') return m.id ? this._t('st_unavailable') : this._t('no_entity');
-    if (m.phase === 'offseason') return this._t('sub_back_on', { d: new Date(new Date(m.now).getFullYear(), 11, 1).toLocaleDateString(this._fmtLang(), { month: 'long', day: 'numeric' }) });
+    if (m.phase === 'offseason') return this._t('sub_back_on', { d: this._date(Date.UTC(2026, 11, 1, 12), { month: 'long', day: 'numeric' }) });
     var e = m.ev;
     if (!e) return this._t('sub_none');
     var p = e.phases;
@@ -163,9 +179,8 @@ export class HiloCard extends HTMLElement {
     if (m.phase === 'reduction') return this._t('sub_ends_at', { t: this._clock(p.reduction_end) }) + this._modeText(m);
     if (m.phase === 'recovery') return this._t('sub_back_at', { t: this._clock(p.recovery_end) });
     if (p.reduction_start < m.now) return this._t('sub_none');
-    var dd = Math.round((hlDay(p.reduction_start) - hlDay(m.now)) / 86400000);
-    var day = dd === 0 ? this._t('today') : dd === 1 ? this._t('tomorrow')
-      : new Date(p.reduction_start).toLocaleDateString(this._fmtLang(), { weekday: 'long', day: 'numeric', month: 'short' });
+    var dd = hlDayNumber(p.reduction_start, this._tz()) - hlDayNumber(m.now, this._tz());
+    var day = dd === 0 ? this._t('today') : dd === 1 ? this._t('tomorrow') : this._date(p.reduction_start, { weekday: 'long', day: 'numeric', month: 'short' });
     return this._t('sub_next', { d: day, a: this._clock(p.reduction_start), b: this._clock(p.reduction_end) }) + this._modeText(m);
   }
 
@@ -197,7 +212,7 @@ export class HiloCard extends HTMLElement {
     if (bare) return bar;
     var red = pc(b);
     return bar + '<div class="tl-axis">' +
-      (b > a ? `<span><b>${hlEsc(this._t('ph_preheat'))}</b> ${this._clock(a)}</span>` : '') +
+      (b > a ? `<span class="pre"><b>${hlEsc(this._t('ph_preheat'))}</b> ${this._clock(a)}</span>` : '') +
       `<span class="${red > 55 ? 'end' : ''}" style="${red > 55 ? '' : `left:${red.toFixed(2)}%`}"><b>${hlEsc(this._t('ph_reduction'))}</b> ${this._clock(b)}–${this._clock(c)}</span>` +
       (red <= 55 ? `<span class="end"><b>${hlEsc(this._t('ph_back'))}</b> ${this._clock(d)}</span>` : '') + '</div>';
   }
@@ -243,31 +258,35 @@ export class HiloCard extends HTMLElement {
       `${Number.isFinite(total) ? `${m.season ? ' · ' : ''}<span class="good">${this._money(total, m)}</span>` : ''}</span></div>${dots}</div></div>`;
   }
 
-  // The day's consumption, folded under its title: the total and its cost, the tariff now, the split between the two
-  // tiers, the biggest rooms (the others summed), and the age of the data (Hilo gives some homes the next day only).
+  // The period's consumption (the integration's meter period, a day by default), folded under its title: the total
+  // and its cost, the tariff now, the split between the tiers, the biggest rooms (the others summed), and the age of the
+  // data (Hilo gives some homes the next day only). The total is the tier meters' sum: `sensor.hilo_energy_total` is the
+  // integration's lifetime counter, their source.
   _consumption(m) {
     if (!this._config.show_consumption) return '';
-    var tot = this._role('energy');
-    if (!tot || !Number.isFinite(Number(tot.state))) return '';
+    var meters = ['energy_low', 'energy_medium', 'energy_high'].map((r) => this._role(r));
+    var vals = meters.map((x) => Number(x?.state));
+    if (!vals.some((v) => Number.isFinite(v))) return '';
+    var [low, med, high] = vals.map((v) => (Number.isFinite(v) ? v : 0));
+    var total = low + med + high;
+    var tot = meters.find((x) => x && Number.isFinite(Number(x.state)));
     var lang = this._fmtLang();
     var open = !!this._open;
     var head = `<button class="fold${open ? ' open' : ''}" data-action="fold" aria-expanded="${open}"><ha-icon icon="mdi:chart-bar"></ha-icon><span>${hlEsc(this._t('consumption'))}</span>` +
-      `<span class="aside">${hlEsc(this._t('kwh_today', { v: hlNum(tot.state, lang) }))}</span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`;
+      `<span class="aside">${hlEsc(this._t(hlPeriodKey(tot), { v: hlNum(total, lang) }))}</span><ha-icon class="chev" icon="mdi:chevron-right"></ha-icon></button>`;
     if (!open) return `<div class="section">${head}</div>`;
-    var low = Number(this._role('energy_low')?.state) || 0;
-    var med = Number(this._role('energy_medium')?.state) || 0;
-    var high = Number(this._role('energy_high')?.state) || 0;
     var cost = this._role('cost_total');
     var rate = this._role('rate_current');
-    var tier = hlTier(rate, this._role('rate_low'), this._role('rate_medium'));
+    var tier = hlTier(this._role('tariff'), rate, this._role('rate_low'), this._role('rate_medium'));
     // The plan as Hydro-Québec writes it: "flex d" -> "Flex D".
     var plan = rate?.attributes?.Plan ? String(rate.attributes.Plan).replace(/(^|\s)\S/g, (x) => x.toUpperCase()) : '';
-    var chip = tier ? `<span class="chip ${tier}">${hlEsc([plan, this._t(`tier_${tier}`)].filter(Boolean).join(' · '))} · ${hlNum(Number(rate.state) * 100, lang)} ¢/kWh</span>` : '';
-    var tiers = low + med + high > 0
+    var price = Number(rate?.state);
+    var chip = tier ? `<span class="chip ${tier}">${hlEsc([plan, this._t(`tier_${tier}`)].filter(Boolean).join(' · '))}${Number.isFinite(price) ? ` · ${hlNum(price * 100, lang)} ¢/kWh` : ''}</span>` : '';
+    var tiers = total > 0
       ? `<div class="tiers">${[['lo', low], ['me', med], ['hi', high]].filter(([, v]) => v > 0).map(([k, v]) => `<span class="${k}" style="flex:${v}"></span>`).join('')}</div>` +
         `<div class="tier-axis">${[['lo', low, 'tier_low'], ['me', med, 'tier_medium'], ['hi', high, 'tier_high']].filter(([, v]) => v > 0)
           .map(([k, v, t]) => `<span><i class="${k}"></i>${hlEsc(this._t(t))} · ${hlNum(v, lang)} kWh</span>`).join('')}</div>` : '';
-    var rooms = hlRooms(this._hass, this._config.rooms).map((r) => ({ ...r, v: Number(this._s(r.entity)?.state) }))
+    var rooms = this._lookup('rooms', () => hlRooms(this._hass, this._config.rooms)).map((r) => ({ ...r, v: Number(this._s(r.entity)?.state) }))
       .filter((r) => Number.isFinite(r.v) && r.v > 0);
     var own = rooms.filter((r) => !r.other).sort((x, y) => y.v - x.v), other = rooms.filter((r) => r.other);
     var k = Math.max(1, Number(this._config.room_count) || 4);
@@ -276,12 +295,12 @@ export class HiloCard extends HTMLElement {
     if (rest.length) list.push([hlEsc(this._t('others', { n: rest.length })), rest.reduce((s, r) => s + r.v, 0), ' other', '']);
     for (var r of other) list.push([hlEsc(this._t('other_loads')), r.v, ' other', r.entity]);
     var max = Math.max(...list.map((r) => r[1]), 0.001);
-    var rows = list.length ? `<div class="rooms">${list.map(([n, v, o, id]) => `<span class="rn${o}"${id ? ` data-action="more" data-entity="${hlEsc(id)}"` : ''}>${n}</span>` +
+    var rows = list.length ? `<div class="rooms">${list.map(([n, v, o, id]) => (id ? `<button class="rn${o}" data-action="more" data-entity="${hlEsc(id)}">${n}</button>` : `<span class="rn${o}">${n}</span>`) +
       `<span class="rb"><span class="${o.trim()}" style="width:${((v / max) * 100).toFixed(1)}%"></span></span><span class="rv">${hlNum(v, lang)}</span>`).join('')}</div>` : '';
     var age = m.now - Date.parse(tot.last_updated || tot.last_changed || m.now);
     var upd = age > 2 * 3600000
-      ? `<div class="upd"><ha-icon icon="mdi:clock-outline"></ha-icon>${hlEsc(this._t('data_as_of', { d: `${new Date(m.now - age).toLocaleDateString(lang, { month: 'short', day: 'numeric' })}, ${this._clock(m.now - age)}` }))}</div>` : '';
-    return `<div class="section">${head}<div class="crow"><span class="big">${hlNum(tot.state, lang)} <small>kWh</small></span>` +
+      ? `<div class="upd"><ha-icon icon="mdi:clock-outline"></ha-icon>${hlEsc(this._t('data_as_of', { d: `${this._date(m.now - age, { month: 'short', day: 'numeric' })}, ${this._clock(m.now - age)}` }))}</div>` : '';
+    return `<div class="section">${head}<div class="crow"><span class="big">${hlNum(total, lang)} <small>kWh</small></span>` +
       `${cost && Number.isFinite(Number(cost.state)) ? `<span class="cost">${this._money(cost.state, m)}</span>` : ''}${chip}</div>${tiers}${rows}${upd}</div>`;
   }
 
@@ -392,6 +411,8 @@ button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline
 .tl-axis { position: relative; height: 15px; font-size: 11px; color: var(--secondary-text-color); }
 .tl-axis span { position: absolute; top: 0; white-space: nowrap; } .tl-axis .end { right: 0; }
 .tl-axis b { font-weight: 500; color: var(--primary-text-color); }
+@container (max-width: 330px) { .tl-axis b { display: none; } }
+@container (max-width: 180px) { .tl-axis .pre { display: none; } }
 .line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); min-width: 0; }
 .line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .line ha-icon { --mdc-icon-size: 16px; flex: none; }
@@ -434,7 +455,7 @@ button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline
 .tier-axis i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
 .rooms { display: grid; grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto; gap: 6px 10px; align-items: center; font-size: 12px; margin-top: 4px; }
 .rn { color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rn[data-action] { cursor: pointer; } .rn.other { color: var(--secondary-text-color); }
+.rn { text-align: left; border-radius: 4px; min-width: 0; } .rn.other { color: var(--secondary-text-color); }
 .rb { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--secondary-text-color) 12%, transparent); overflow: hidden; }
 .rb span { display: block; height: 100%; border-radius: 3px; background: #26a69a; } .rb span.other { background: var(--secondary-text-color); opacity: .5; }
 .rv { font-variant-numeric: tabular-nums; text-align: right; color: var(--primary-text-color); }

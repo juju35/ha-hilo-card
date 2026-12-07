@@ -209,9 +209,11 @@ const hassFor = (state, events, { temp = "-18", rewards = "38.60", hist = histor
   add("sensor.defi_hilo", state, { next_events: events, friendly_name: "Defi Hilo" });
   add("sensor.recompenses_hilo", rewards, { history: hist, unit_of_measurement: "CAD" });
   add("sensor.outdoor_weather_hilo", temp, { unit_of_measurement: "°C" });
-  add("sensor.hilo_energy_total", "24.8", { unit_of_measurement: "kWh" });
-  add("sensor.hilo_energy_total_low", "17.4");
-  add("sensor.hilo_energy_total_medium", "7.4");
+  // The integration's lifetime counter (the utility meters' source): the card must not take it for the day's total.
+  add("sensor.hilo_energy_total", "18342.6", { unit_of_measurement: "kWh" });
+  add("sensor.hilo_energy_total_low", "17.4", { meter_period: "daily", unit_of_measurement: "kWh" });
+  add("sensor.hilo_energy_total_medium", "7.4", { meter_period: "daily", unit_of_measurement: "kWh" });
+  add("select.hilo_energy_total", "high", { options: ["low", "medium", "high"] });
   add("sensor.home_hilo_gateway_hilo_cost_total", "2.31", { Plan: "flex d" });
   add("sensor.home_hilo_gateway_hilo_rate_low", "0.0458", { Plan: "flex d" });
   add("sensor.home_hilo_gateway_hilo_rate_medium", "0.0707", { Plan: "flex d" });

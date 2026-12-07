@@ -6,17 +6,18 @@ import { source } from "./source.mjs";
 
 const {
   HiloCard, HiloMiniCard, HlI18n, hlLang, hlT, hlPhase, hlEvent, hlMode, hlSeason, hlTier, hlRooms, hlFindChallenge, hlFindRole,
-  hlInSeason, hlTime, hlSceneSvg, hlMorph, HL_EDITOR_DEFAULTS, customElements,
+  hlInSeason, hlTime, hlSceneSvg, hlMorph, HL_EDITOR_DEFAULTS, hlDayNumber, hlPeriodKey, hlZone, customElements,
 } = loadCard("hilo-card.js", [
   "HiloCard", "HiloMiniCard", "HlI18n", "hlLang", "hlT", "hlPhase", "hlEvent", "hlMode", "hlSeason", "hlTier", "hlRooms",
-  "hlFindChallenge", "hlFindRole", "hlInSeason", "hlTime", "hlSceneSvg", "hlMorph", "HL_EDITOR_DEFAULTS",
+  "hlFindChallenge", "hlFindRole", "hlInSeason", "hlTime", "hlSceneSvg", "hlMorph", "HL_EDITOR_DEFAULTS", "hlDayNumber", "hlPeriodKey", "hlZone",
 ], { CustomEvent: class { constructor(type, init) { this.type = type; Object.assign(this, init); } } });
 
 const st = (state, attributes = {}) => ({ state, attributes, last_updated: new Date().toISOString() });
 const H = 3600000;
-// An event of the Hilo integration (pyhilo's Event.as_dict), `h` hours from now for the reduction's start.
-const event = (h, extra = {}) => {
-  const t = (x) => new Date(Date.now() + x * H).toISOString();
+// An event of the Hilo integration (pyhilo's Event.as_dict), its reduction starting `h` hours from now (or at the
+// time `at`, in ms).
+const event = (h, extra = {}, at = Date.now() + h * H) => {
+  const t = (x) => new Date(at + (x - h) * H).toISOString();
   return {
     event_id: 1, participating: true, mode: "Extrême", total_devices: 10, opt_out_devices: 2, allowed_kWh: 5, used_kWh: 2, reward: 0,
     phases: { preheat_start: t(h - 2), preheat_end: t(h), reduction_start: t(h), reduction_end: t(h + 4), recovery_start: t(h + 4), recovery_end: t(h + 5),
@@ -115,20 +116,37 @@ test("season: the latest season of the reward history, its events and total", ()
   assert.equal(hlSeason(st("0", {})), null);
 });
 
-test("tier: the current rate matched against the tier rates, above them a peak event", () => {
-  assert.equal(hlTier(st("0.0458"), st("0.0458"), st("0.0707")), "low");
-  assert.equal(hlTier(st("0.0707"), st("0.0458"), st("0.0707")), "medium");
-  assert.equal(hlTier(st("0.4521"), st("0.0458"), st("0.0707")), "high");
-  assert.equal(hlTier(undefined, st("0.0458"), st("0.0707")), null);
+test("tier: the tariff select first, else the current rate matched against the tier rates", () => {
+  assert.equal(hlTier(st("medium"), st("0.4521"), st("0.0458"), st("0.0707")), "medium");
+  assert.equal(hlTier(st("unknown"), st("0.0458"), st("0.0458"), st("0.0707")), "low");
+  assert.equal(hlTier(undefined, st("0.0707"), st("0.0458"), st("0.0707")), "medium");
+  assert.equal(hlTier(undefined, st("0.4521"), st("0.0458"), st("0.0707")), "high");
+  assert.equal(hlTier(undefined, undefined, st("0.0458"), st("0.0707")), null);
+});
+
+test("period: the meters' meter_period names the total, a day by default", () => {
+  assert.equal(hlPeriodKey(st("1", { meter_period: "weekly" })), "kwh_weekly");
+  assert.equal(hlPeriodKey(st("1", {})), "kwh_daily");
+  assert.equal(hlPeriodKey(st("1", { meter_period: "quarter-hourly" })), "kwh_period");
+});
+
+test("time zone: the server's when the profile asks for it; calendar days across zones", () => {
+  assert.equal(hlZone({ locale: { time_zone: "server" }, config: { time_zone: "America/Toronto" } }), "America/Toronto");
+  assert.equal(hlZone({ locale: { time_zone: "local" }, config: { time_zone: "America/Toronto" } }), undefined);
+  const t = Date.parse("2026-12-09T03:00:00Z"); // 22:00 on the 8th in Quebec, 04:00 on the 9th in Paris
+  assert.equal(hlDayNumber(t, "Europe/Paris") - hlDayNumber(t, "America/Toronto"), 1);
+  assert.equal(hlInSeason(new Date("2026-04-01T02:00:00Z"), "America/Toronto"), true);
+  assert.equal(hlInSeason(new Date("2026-04-01T02:00:00Z"), "Europe/Paris"), false);
 });
 
 test("discovery: the challenge sensor, a renamed one by its next_events, roles behind the gateway's prefix", () => {
   assert.equal(hlFindChallenge({ states: { "sensor.defi_hilo": st("off") } }), "sensor.defi_hilo");
   assert.equal(hlFindChallenge({ states: { "sensor.my_challenge": st("off", { next_events: [] }) } }), "sensor.my_challenge");
-  const hass = { states: { "sensor.bureau_hilo_gateway_hilo_rate_current": st("0.1"), "sensor.hilo_energy_total": st("1") } };
+  const hass = { states: { "sensor.bureau_hilo_gateway_hilo_rate_current": st("0.1"), "sensor.hilo_energy_total_low": st("1"), "select.hilo_energy_total": st("low") } };
   assert.equal(hlFindRole(hass, "rate_current"), "sensor.bureau_hilo_gateway_hilo_rate_current");
-  assert.equal(hlFindRole(hass, "energy"), "sensor.hilo_energy_total");
-  assert.equal(hlFindRole(hass, "energy", { energy: "sensor.missing" }), null);
+  assert.equal(hlFindRole(hass, "energy_low"), "sensor.hilo_energy_total_low");
+  assert.equal(hlFindRole(hass, "tariff"), "select.hilo_energy_total");
+  assert.equal(hlFindRole(hass, "energy_low", { energy_low: "sensor.missing" }), null);
 });
 
 test("rooms: the per-device meters, total left out, the unknown source as other loads; `rooms` replaces them", () => {
@@ -162,7 +180,11 @@ test("render: pre-heating tells when the allowance will be known", () => {
 });
 
 test("render: the next event tomorrow in the subtitle, with the mode option overriding Hilo's", () => {
-  const out = html(HiloCard, { mode: "moderate" }, hassWith("scheduled", [event(24)]));
+  // Tomorrow at 16:00 local time, a calendar day ahead whatever the clock changes in between.
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(16, 0, 0, 0);
+  const out = html(HiloCard, { mode: "moderate" }, hassWith("scheduled", [event(0, {}, d.getTime())]));
   assert.match(out, /Tomorrow \d\d:\d\d–\d\d:\d\d · Moderate −3 °C/);
 });
 
@@ -172,8 +194,51 @@ test("render: a missing challenge sensor says so, without a body", () => {
   assert.doesNotMatch(out, /class="section"/);
 });
 
+test("render: the server's time zone when the profile asks for it", () => {
+  const at = Date.UTC(2030, 0, 15, 21); // 16:00 in Quebec, 22:00 in Paris
+  const hass = hassWith("scheduled", [event(0, {}, at)]);
+  hass.locale = { language: "en", time_format: "24", time_zone: "server" };
+  hass.config.time_zone = "America/Toronto";
+  assert.match(html(HiloCard, {}, hass), /16:00–20:00/);
+  hass.config.time_zone = "Europe/Paris";
+  assert.match(html(HiloCard, {}, hass), /22:00–02:00/);
+});
+
+test("render: the period's total is the tiers' sum, never the integration's lifetime counter", () => {
+  const extra = {
+    "sensor.hilo_energy_total": st("18342.6"), "sensor.hilo_energy_total_low": st("17.4", { meter_period: "daily" }),
+    "sensor.hilo_energy_total_medium": st("7.4", { meter_period: "daily" }), "select.hilo_energy_total": st("medium"),
+  };
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  card.hass = hassWith("off", [], extra);
+  assert.match(card.shadowRoot.innerHTML, /24\.8 kWh today/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /18,342/);
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.match(card.shadowRoot.innerHTML, /chip medium/);
+  extra["sensor.hilo_energy_total_low"] = st("40", { meter_period: "weekly" });
+  card.hass = hassWith("off", [], extra);
+  assert.match(card.shadowRoot.innerHTML, /47\.4 <small>kWh/);
+  assert.doesNotMatch(html(HiloCard, {}, hassWith("off", [], { "sensor.hilo_energy_total": st("18342.6") })), /Consumption/i);
+});
+
+test("render: the entities found are kept while the set of entities stays the same", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  const hass = hassWith("off", [], { "sensor.recompenses_hilo": st("1") });
+  card.hass = hass;
+  let reads = 0;
+  const states = new Proxy(hass.states, { ownKeys: (t) => { reads++; return Reflect.ownKeys(t); } });
+  card.hass = { ...hass, states };
+  const once = reads;
+  card.hass = { ...hass, states };
+  assert.equal(reads, once * 2, "a new hass with the same entities looks nothing up again (one key count per render)");
+});
+
 test("render: a name and hidden parts; the consumption folded until clicked", () => {
-  const extra = { "sensor.hilo_energy_total": st("24.8"), "sensor.salon_hilo_energy_total": st("6") };
+  const extra = { "sensor.hilo_energy_total_low": st("24.8"), "sensor.salon_hilo_energy_total": st("6") };
   const card = new HiloCard();
   card.setConfig({ type: "custom:hilo-card", name: "Maison", show_devices: false });
   card.hass = hassWith("reduction", [event(-1)], extra);
@@ -187,6 +252,7 @@ test("render: a name and hidden parts; the consumption folded until clicked", ()
   card._update();
   out = card.shadowRoot.innerHTML;
   assert.match(out, /class="rooms"/);
+  assert.match(out, /<button class="rn" data-action="more" data-entity="sensor.salon_hilo_energy_total">/);
 });
 
 test("mini card: compact by default, a zoom button, two rows in the grid", () => {

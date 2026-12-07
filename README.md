@@ -49,8 +49,9 @@ The card opens on an illustrated header: the house and the Hilo gateway on a win
 - The devices controlled during the event and those opted out
 - The energy used against the allowance, then what is left (or how far over the limit), and the reward once Hilo has computed it; while pre-heating, when the allowance will be known
 - The winter: its events as 30 dots (Hilo calls at most 30 a winter, December 1 to March 31) and the rewards earned
-- Consumption, folded under its title (it folds back on a click elsewhere): today's total and cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers, the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
+- Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers, the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
 - Outdoor temperature on the banner; a tap on it, on the header icon or on a room opens its entity
+- Dates and times in Home Assistant's time format, and in the server's time zone when your profile asks for it
 - Automatic discovery of the Hilo entities, each of which can be overridden
 - Visual editor for every option
 - 22 languages
@@ -65,7 +66,7 @@ The card opens on an illustrated header: the house and the Hilo gateway on a win
 
 - Home Assistant 2024.8 or later
 - The [Hilo integration](https://github.com/dvd-dev/hilo) set up with your Hilo account
-- For the consumption section: the integration's **energy meters** option (it creates `sensor.hilo_energy_total`, the tier meters and one meter per device)
+- For the consumption section: the integration's **energy meters** option. It creates the tier meters (`sensor.hilo_energy_total_low`, `_medium`, `_high`, reset every meter period — a day by default), whose sum is the total the card shows, the tariff select (`select.hilo_energy_total`) and one meter per device (`sensor.<device>_hilo_energy_total`). `sensor.hilo_energy_total` itself is their lifetime source counter: the card does not read it
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -140,7 +141,6 @@ rooms:
 entities:
   rewards: sensor.recompenses_hilo
   outdoor: sensor.outdoor_weather_hilo
-  energy: sensor.hilo_energy_total
   energy_low: sensor.hilo_energy_total_low
   energy_medium: sensor.hilo_energy_total_medium
   rate_current: sensor.home_hilo_gateway_hilo_rate_current
@@ -165,7 +165,7 @@ entities:
 | `language` | both | auto | Force a language (see [Translations](#translations)) |
 | `zoom` | mini | `true` | Show the detail button that unfolds the full card |
 | `rooms` | both | auto | **YAML only.** The room meters to list: entity ids, or `{ entity, name }` |
-| `entities` | both | auto | Override any discovered entity: `rewards`, `outdoor`, `energy`, `energy_low`, `energy_medium`, `energy_high`, `rate_current`, `cost_total` |
+| `entities` | both | auto | Override any discovered entity: `rewards`, `outdoor`, `energy_low`, `energy_medium`, `energy_high`, `rate_current`, `cost_total` |
 
 "both": the mini card uses the option in its unfolded view too.
 

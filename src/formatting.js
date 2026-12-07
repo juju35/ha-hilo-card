@@ -11,9 +11,23 @@ export var HL_MODES = { moderate: 3, bold: 4, extreme: 6 };
 // The integration's placeholder for a phase Hilo did not send (pyhilo: December 31, 2099).
 var HL_NO_PHASE = 4000000000000;
 
-// In season: December to March.
-export function hlInSeason(date) {
-  var m = (date || new Date()).getMonth();
+// The time zone the dates are shown in: Home Assistant's server zone when the profile asks for it
+// (`locale.time_zone: server`), else the browser's (undefined).
+export function hlZone(hass) {
+  return hass?.locale?.time_zone === 'server' && hass?.config?.time_zone ? hass.config.time_zone : undefined;
+}
+
+// The calendar day of `t` in `tz` as days since 1970, for "today" / "tomorrow" across time zones and clock changes.
+export function hlDayNumber(t, tz) {
+  var p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(t))
+    .forEach((x) => { p[x.type] = Number(x.value); });
+  return Math.round(Date.UTC(p.year, p.month - 1, p.day) / 86400000);
+}
+
+// In season: December to March (in `tz`).
+export function hlInSeason(date, tz) {
+  var m = Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'numeric' }).format(date || new Date())) - 1;
   return m === 11 || m <= 2;
 }
 
@@ -35,12 +49,12 @@ export function hlMode(value) {
 
 // The card's phase: the challenge sensor's state, `offseason` for an idle sensor from April to November,
 // `unavailable` when the sensor is missing or unavailable.
-export function hlPhase(state, events, now) {
+export function hlPhase(state, events, now, tz) {
   var s = state?.state;
   if (!s || s === 'unavailable') return 'unavailable';
   if (s === 'on') s = 'reduction';
   if (!HL_COLORS[s]) s = events?.length ? 'scheduled' : 'off';
-  if ((s === 'off' || s === 'completed') && !events?.length && !hlInSeason(now)) return 'offseason';
+  if ((s === 'off' || s === 'completed') && !events?.length && !hlInSeason(now, tz)) return 'offseason';
   return s;
 }
 
@@ -73,9 +87,12 @@ export function hlSeason(rewards) {
   return { label: String(last?.season ?? ''), events, total: Number(last?.totalReward) || 0 };
 }
 
-// The tariff tier now: the current rate matched against the tier rates, `high` past the second tier (a peak event
-// on Flex D), else null.
-export function hlTier(current, low, medium) {
+// The tariff tier now: the utility meters' tariff select when there is one (the integration switches it itself:
+// low, medium past the daily threshold, high in a Flex D peak event), else the current rate matched against the tier
+// rates (`high` above them both), else null.
+export function hlTier(select, current, low, medium) {
+  var s = String(select?.state || '').toLowerCase();
+  if (s === 'low' || s === 'medium' || s === 'high') return s;
   var c = Number(current?.state), l = Number(low?.state), m = Number(medium?.state);
   if (!Number.isFinite(c) || !current) return null;
   if (Number.isFinite(l) && Math.abs(c - l) < 1e-6) return 'low';
@@ -98,18 +115,18 @@ export function hlMoney(v, lang, currency) {
   }
 }
 
-// A clock time in Home Assistant's time format (12 / 24 h, else the language's own).
-export function hlClock(t, lang, locale) {
+// A clock time in Home Assistant's time format (12 / 24 h, else the language's own), in `tz`.
+export function hlClock(t, lang, locale, tz) {
   var f = locale?.time_format;
-  var opt = { hour: '2-digit', minute: '2-digit' };
+  var opt = { hour: '2-digit', minute: '2-digit', timeZone: tz };
   if (f === '12') opt.hour12 = true;
   else if (f === '24') opt.hourCycle = 'h23';
   return new Date(t).toLocaleTimeString(lang, opt);
 }
 
-// Midnight of the day of `t`, for "today" / "tomorrow".
-export function hlDay(t) {
-  var d = new Date(t);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+// The period of the integration's utility meters (`energy_meter_period`, daily by default), from their
+// `meter_period` attribute: the text key of the period's total.
+export function hlPeriodKey(meter) {
+  var p = String(meter?.attributes?.meter_period || 'daily');
+  return { daily: 'kwh_daily', weekly: 'kwh_weekly', monthly: 'kwh_monthly', yearly: 'kwh_yearly' }[p] || 'kwh_period';
 }
