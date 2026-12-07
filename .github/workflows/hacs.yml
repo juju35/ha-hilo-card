@@ -33,22 +33,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # HACS validates a plugin against the card file attached to a release: before the first release there is
-      # none, and Release (which calls this workflow) could never publish it. Skipped until then, with a notice.
-      - name: Any release yet?
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh api "repos/${{ github.repository }}/releases/latest" > /dev/null 2>&1; then
-            echo "any=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "any=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No release yet: HACS validation needs a release carrying the built card and runs from the first one on."
-          fi
-
       - name: HACS validation
-        if: steps.release.outputs.any == 'true'
         uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: plugin
