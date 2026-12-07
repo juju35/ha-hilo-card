@@ -2,7 +2,7 @@
 // Usage: npm run build && npm run screenshots
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const NOW = Date.parse("2026-12-08T22:10:00Z");
 const TZ = "America/Toronto";
 const cardJs = readFileSync(`${root}dist/hilo-card.js`, "utf8");
+// A new repository has no screenshots/ folder yet (git keeps no empty folder).
+mkdirSync(`${root}screenshots`, { recursive: true });
 
 // The decoded pixels (and, for a GIF, every frame and its timing) of an image: a re-render that only re-encodes the
 // same picture (another zlib or ffmpeg build, other metadata) is not a change, so the file is left alone.
