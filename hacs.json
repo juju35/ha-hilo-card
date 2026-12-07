@@ -1,0 +1,8 @@
+{
+  "name": "Hilo Card",
+  "render_readme": true,
+  "content_in_root": false,
+  "filename": "hilo-card.js",
+  "homeassistant": "2024.8.0",
+  "country": ["CA"]
+}

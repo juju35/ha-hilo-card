@@ -1,0 +1,19 @@
+{
+  "name": "ha-hilo-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for Hilo (Hydro-Québec) in Home Assistant: peak events, rewards and per-room consumption.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node --check dist/hilo-card.js",
+    "screenshots": "node scripts/screenshots.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "css-tree": "^3.2.1",
+    "playwright": "^1.65.1"
+  }
+}
