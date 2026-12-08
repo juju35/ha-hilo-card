@@ -39,6 +39,7 @@ export default {
   winter: 'Iarna {s}',
   events: '/ {n} evenimente',
   consumption: 'Consum',
+  power_now: 'Putere instantanee',
   kwh_daily: '{v} kWh azi',
   kwh_weekly: '{v} kWh săptămâna aceasta',
   kwh_monthly: '{v} kWh luna aceasta',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Afișează dispozitivele controlate',
   ed_show_season: 'Afișează iarna',
   ed_show_consumption: 'Afișează consumul',
+  ed_show_power: 'Afișează puterea instantanee',
   ed_zoom: 'Buton de detalii',
   ed_room_count: 'Camere afișate',
   ed_room_count_helper: 'Celelalte sunt însumate pe un rând',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energie vârf',
   en_rate_current: 'Tarif curent',
   en_cost_total: 'Cost azi',
+  en_power: 'Putere instantanee',
 };

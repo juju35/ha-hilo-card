@@ -130,3 +130,16 @@ export function hlPeriodKey(meter) {
   var p = String(meter?.attributes?.meter_period || 'daily');
   return { daily: 'kwh_daily', weekly: 'kwh_weekly', monthly: 'kwh_monthly', yearly: 'kwh_yearly' }[p] || 'kwh_period';
 }
+
+// A power sensor's state as watts (its unit W, kW or MW), null when it is not a number.
+export function hlWatts(state) {
+  var n = Number(state?.state);
+  if (!state || !Number.isFinite(n)) return null;
+  var u = String(state.attributes?.unit_of_measurement || 'W');
+  return n * (u === 'kW' ? 1000 : u === 'MW' ? 1e6 : 1);
+}
+
+// Watts as shown: whole watts under 1 kW, else kW with two decimals ([value, unit]).
+export function hlPowerText(w, lang) {
+  return Math.abs(w) < 1000 ? [hlNum(w, lang, 0), 'W'] : [hlNum(w / 1000, lang, 2), 'kW'];
+}

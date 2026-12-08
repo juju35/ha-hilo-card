@@ -183,6 +183,7 @@ const icons = {
   "thermostat": "M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z",
   "snowflake": "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z",
   "chart-bar": "M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z",
+  "flash": "M7,2V13H10V22L17,10H13L17,2H7Z",
   "chevron-right": "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
   "clock-outline": "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
 };
@@ -203,7 +204,7 @@ const history = [
   { season: 2024, events: Array.from({ length: 26 }, (_, i) => ({ id: i })), totalReward: 104.2 },
   { season: 2025, events: Array.from({ length: 8 }, (_, i) => ({ id: i })), totalReward: 38.6 },
 ];
-const hassFor = (state, events, { temp = "-18", rewards = "38.60", hist = history } = {}) => {
+const hassFor = (state, events, { temp = "-18", rewards = "38.60", hist = history, power = "1840" } = {}) => {
   const states = {};
   const add = (id, s, attributes = {}) => (states[id] = { entity_id: id, state: s, attributes: { friendly_name: id, ...attributes }, last_updated: "2026-12-08T04:00:00Z" });
   add("sensor.defi_hilo", state, { next_events: events, friendly_name: "Defi Hilo" });
@@ -218,14 +219,16 @@ const hassFor = (state, events, { temp = "-18", rewards = "38.60", hist = histor
   add("sensor.home_hilo_gateway_hilo_rate_low", "0.0458", { Plan: "flex d" });
   add("sensor.home_hilo_gateway_hilo_rate_medium", "0.0707", { Plan: "flex d" });
   add("sensor.home_hilo_gateway_hilo_rate_current", "0.4521", { Plan: "flex d" });
+  // The smart meter's live power, in W.
+  add("sensor.meter00_power", power, { unit_of_measurement: "W", device_class: "power" });
   for (const [id, name, v] of rooms) add(`sensor.${id}_hilo_energy_total`, String(v), { friendly_name: `${name} Hilo Energy Total` });
   return { states, config: { currency: "CAD" } };
 };
 
 const reduction = hassFor("reduction", [event("2026-12-08", 16)]);
-const preheat = hassFor("pre_heat", [event("2026-12-08", 16, { used_kWh: 0, allowed_kWh: 5.4 })]);
-const scheduled = hassFor("scheduled", [event("2026-12-09", 6, { used_kWh: 0, allowed_kWh: 0 })]);
-const offseason = hassFor("off", [], { temp: "24", rewards: "112.40", hist: [{ season: 2025, events: Array.from({ length: 27 }, (_, i) => ({ id: i })), totalReward: 112.4 }] });
+const preheat = hassFor("pre_heat", [event("2026-12-08", 16, { used_kWh: 0, allowed_kWh: 5.4 })], { power: "7360" });
+const scheduled = hassFor("scheduled", [event("2026-12-09", 6, { used_kWh: 0, allowed_kWh: 0 })], { power: "4215" });
+const offseason = hassFor("off", [], { temp: "24", power: "640", rewards: "112.40", hist: [{ season: 2025, events: Array.from({ length: 27 }, (_, i) => ({ id: i })), totalReward: 112.4 }] });
 const PREHEAT_NOW = Date.parse("2026-12-08T20:20:00Z");
 const SCHEDULED_NOW = Date.parse("2026-12-08T15:00:00Z");
 const SUMMER_NOW = Date.parse("2026-07-14T16:00:00Z");

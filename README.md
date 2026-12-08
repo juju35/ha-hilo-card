@@ -48,6 +48,7 @@ The card opens on an illustrated header: the house and the Hilo gateway on a win
 - The participation mode and its setback (Moderate −3 °C, Bold −4 °C, Extreme −6 °C), from Hilo or from the `mode` option
 - The devices controlled during the event and those opted out
 - The energy used against the allowance, then what is left (or how far over the limit), and the reward once Hilo has computed it; while pre-heating, when the allowance will be known
+- The live power of the home, read from the Hydro-Québec smart meter by the Hilo gateway (`sensor.meter00_power`), on the full card and the mini card; a tap opens its history
 - The winter: its events as 30 dots (Hilo calls at most 30 a winter, December 1 to March 31) and the rewards earned
 - Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers, the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
 - Outdoor temperature on the banner; a tap on it, on the header icon or on a room opens its entity
@@ -131,6 +132,7 @@ show_temperature: true
 show_devices: true
 show_season: true
 show_consumption: true
+show_power: true
 room_count: 4
 illustration_theme: auto
 language: fr
@@ -145,6 +147,7 @@ entities:
   energy_medium: sensor.hilo_energy_total_medium
   rate_current: sensor.home_hilo_gateway_hilo_rate_current
   cost_total: sensor.home_hilo_gateway_hilo_cost_total
+  power: sensor.meter00_power
 ```
 
 ### Options reference
@@ -160,12 +163,13 @@ entities:
 | `show_devices` | both | `true` | Show the devices controlled and opted out |
 | `show_season` | both | `true` | Show the winter's events and rewards |
 | `show_consumption` | both | `true` | Show the consumption section |
+| `show_power` | both | `true` | Show the live power of the smart meter (`sensor.meter00_power`) |
 | `room_count` | both | `4` | Rooms listed before the others are summed |
 | `illustration_theme` | both | `auto` | `auto` follows Home Assistant's theme, `day` or `night` forces it |
 | `language` | both | auto | Force a language (see [Translations](#translations)) |
 | `zoom` | mini | `true` | Show the detail button that unfolds the full card |
 | `rooms` | both | auto | **YAML only.** The room meters to list: entity ids, or `{ entity, name }` |
-| `entities` | both | auto | Override any discovered entity: `rewards`, `outdoor`, `energy_low`, `energy_medium`, `energy_high`, `rate_current`, `cost_total` |
+| `entities` | both | auto | Override any discovered entity: `rewards`, `outdoor`, `energy_low`, `energy_medium`, `energy_high`, `rate_current`, `cost_total`, `power` |
 
 "both": the mini card uses the option in its unfolded view too.
 

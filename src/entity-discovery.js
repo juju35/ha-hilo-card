@@ -14,10 +14,12 @@ export var HL_ROLES = {
   rate_low: /^sensor\.(?:.+_)?hilo_rate_low$/,
   rate_medium: /^sensor\.(?:.+_)?hilo_rate_medium$/,
   cost_total: /^sensor\.(?:.+_)?hilo_cost_total$/,
+  // The smart meter's live power (`sensor.meter00_power`, in W), read by the gateway from the Hydro-Québec meter.
+  power: /^sensor\.(?:.+_)?meter\d*_power$/,
 };
 // The roles the editor lets the user set (the others follow from these). `sensor.hilo_energy_total` is not one: it
 // is the integration's lifetime counter (the source of the utility meters), the period's total is the tiers' sum.
-export var HL_OVERRIDABLE = ['rewards', 'outdoor', 'energy_low', 'energy_medium', 'energy_high', 'rate_current', 'cost_total'];
+export var HL_OVERRIDABLE = ['rewards', 'outdoor', 'energy_low', 'energy_medium', 'energy_high', 'rate_current', 'cost_total', 'power'];
 
 // The challenge sensor: the configured one, else `sensor.defi_hilo`, else any sensor carrying `next_events`
 // (a renamed entity).

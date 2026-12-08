@@ -39,6 +39,7 @@ export default {
   winter: 'Χειμώνας {s}',
   events: '/ {n} συμβάντα',
   consumption: 'Κατανάλωση',
+  power_now: 'Τρέχουσα ισχύς',
   kwh_daily: '{v} kWh σήμερα',
   kwh_weekly: '{v} kWh αυτή την εβδομάδα',
   kwh_monthly: '{v} kWh αυτόν τον μήνα',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Εμφάνιση ελεγχόμενων συσκευών',
   ed_show_season: 'Εμφάνιση χειμώνα',
   ed_show_consumption: 'Εμφάνιση κατανάλωσης',
+  ed_show_power: 'Εμφάνιση τρέχουσας ισχύος',
   ed_zoom: 'Κουμπί λεπτομερειών',
   ed_room_count: 'Εμφανιζόμενοι χώροι',
   ed_room_count_helper: 'Οι υπόλοιποι αθροίζονται σε μία γραμμή',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Ενέργεια αιχμή',
   en_rate_current: 'Τρέχουσα χρέωση',
   en_cost_total: 'Κόστος σήμερα',
+  en_power: 'Τρέχουσα ισχύς',
 };
