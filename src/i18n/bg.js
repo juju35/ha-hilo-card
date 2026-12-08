@@ -39,6 +39,7 @@ export default {
   winter: 'Зима {s}',
   events: '/ {n} събития',
   consumption: 'Потребление',
+  power_now: 'Моментна мощност',
   kwh_daily: '{v} kWh днес',
   kwh_weekly: '{v} kWh тази седмица',
   kwh_monthly: '{v} kWh този месец',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Покажи управляваните устройства',
   ed_show_season: 'Покажи зимата',
   ed_show_consumption: 'Покажи потреблението',
+  ed_show_power: 'Показване на моментната мощност',
   ed_zoom: 'Бутон за детайли',
   ed_room_count: 'Показани стаи',
   ed_room_count_helper: 'Останалите се сумират на един ред',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Енергия пик',
   en_rate_current: 'Текуща тарифа',
   en_cost_total: 'Цена днес',
+  en_power: 'Моментна мощност',
 };

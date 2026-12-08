@@ -39,6 +39,7 @@ export default {
   winter: 'Winter {s}',
   events: '/ {n} gebeurtenissen',
   consumption: 'Verbruik',
+  power_now: 'Huidig vermogen',
   kwh_daily: '{v} kWh vandaag',
   kwh_weekly: '{v} kWh deze week',
   kwh_monthly: '{v} kWh deze maand',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Gestuurde apparaten tonen',
   ed_show_season: 'Winter tonen',
   ed_show_consumption: 'Verbruik tonen',
+  ed_show_power: 'Huidig vermogen tonen',
   ed_zoom: 'Detailknop',
   ed_room_count: 'Getoonde kamers',
   ed_room_count_helper: 'De overige worden op één regel opgeteld',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energie piek',
   en_rate_current: 'Huidig tarief',
   en_cost_total: 'Kosten vandaag',
+  en_power: 'Huidig vermogen',
 };

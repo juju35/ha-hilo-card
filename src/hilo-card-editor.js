@@ -6,7 +6,7 @@ import { HiloCard } from "./base-card.js";
 import { HiloMiniCard } from "./mini-card.js";
 
 export var HL_EDITOR_DEFAULTS = { show_title: true, show_subtitle: true, show_temperature: true, show_devices: true, show_season: true,
-  show_consumption: true, zoom: true, room_count: 4, illustration_theme: 'auto', mode: 'auto' };
+  show_consumption: true, show_power: true, zoom: true, room_count: 4, illustration_theme: 'auto', mode: 'auto' };
 
 export var HL_LANGUAGES = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['es', 'Español'], ['it', 'Italiano'], ['nl', 'Nederlands'],
   ['pt', 'Português (Portugal)'], ['pl', 'Polski'], ['sr', 'Српски'], ['sr-Latn', 'Srpski (latinica)'], ['ro', 'Română'], ['da', 'Dansk'],
@@ -42,7 +42,7 @@ export class HiloCardEditor extends HTMLElement {
         ],
       },
       {
-        type: 'grid', name: '', schema: ['show_title', 'show_subtitle', 'show_temperature', 'show_devices', 'show_season', 'show_consumption']
+        type: 'grid', name: '', schema: ['show_title', 'show_subtitle', 'show_temperature', 'show_devices', 'show_season', 'show_consumption', 'show_power']
           .concat(mini ? ['zoom'] : []).map((name) => ({ name, selector: { boolean: {} } })),
       },
       {

@@ -39,6 +39,7 @@ export default {
   winter: 'Ziema {s}',
   events: '/ {n} notikumi',
   consumption: 'Patēriņš',
+  power_now: 'Pašreizējā jauda',
   kwh_daily: '{v} kWh šodien',
   kwh_weekly: '{v} kWh šonedēļ',
   kwh_monthly: '{v} kWh šomēnes',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Rādīt vadītās ierīces',
   ed_show_season: 'Rādīt ziemu',
   ed_show_consumption: 'Rādīt patēriņu',
+  ed_show_power: 'Rādīt pašreizējo jaudu',
   ed_zoom: 'Detaļu poga',
   ed_room_count: 'Rādītās telpas',
   ed_room_count_helper: 'Pārējās summētas vienā rindā',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Enerģija maksimums',
   en_rate_current: 'Pašreizējais tarifs',
   en_cost_total: 'Izmaksas šodien',
+  en_power: 'Pašreizējā jauda',
 };

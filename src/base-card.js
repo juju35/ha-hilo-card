@@ -3,7 +3,7 @@ import { hlEsc, hlFmtLang, hlLang, hlT } from "./i18n-helpers.js";
 import { hlFindChallenge, hlFindRole, hlRooms } from "./entity-discovery.js";
 import { hlMorph } from "./dom-patching.js";
 import { HL_BRAND, hlIsNight, hlSceneSvg } from "./illustrated-header.js";
-import { HL_ACTIVE, HL_COLORS, HL_MODES, HL_SEASON_EVENTS, hlClock, hlDayNumber, hlEvent, hlInSeason, hlMode, hlMoney, hlNum, hlPeriodKey, hlPhase, hlSeason, hlTier, hlZone } from "./formatting.js";
+import { HL_ACTIVE, HL_COLORS, HL_MODES, HL_SEASON_EVENTS, hlClock, hlDayNumber, hlEvent, hlInSeason, hlMode, hlMoney, hlNum, hlPeriodKey, hlPhase, hlPowerText, hlSeason, hlTier, hlWatts, hlZone } from "./formatting.js";
 
 // The card's redraw: every minute, so the timeline's cursor and the phase follow the clock between two state changes.
 export var HL_TICK = 60000;
@@ -55,7 +55,7 @@ export class HiloCard extends HTMLElement {
 
   setConfig(config) {
     if (!config) throw new Error('Invalid configuration');
-    this._config = Object.assign({ show_temperature: true, show_devices: true, show_season: true, show_consumption: true, room_count: 4 }, config);
+    this._config = Object.assign({ show_power: true, show_temperature: true, show_devices: true, show_season: true, show_consumption: true, room_count: 4 }, config);
     this.toggleAttribute?.('hide-title', config.show_title === false);
     this.toggleAttribute?.('hide-subtitle', config.show_subtitle === false);
     if (!this.shadowRoot) {
@@ -155,6 +155,7 @@ export class HiloCard extends HTMLElement {
       id, st, now, phase, ev, mode, rewards, season, color: HL_COLORS[phase] || HL_COLORS.off,
       winter: hlInSeason(new Date(now), this._tz()), currency: this._hass?.config?.currency || rewards?.attributes?.unit_of_measurement || 'CAD',
       temp: c.show_temperature ? this._role('outdoor') : null,
+      power: c.show_power ? this._role('power') : null,
     };
   }
 
@@ -304,9 +305,19 @@ export class HiloCard extends HTMLElement {
       `${cost && Number.isFinite(Number(cost.state)) ? `<span class="cost">${this._money(cost.state, m)}</span>` : ''}${chip}</div>${tiers}${rows}${upd}</div>`;
   }
 
+  // The home's live power, read from the Hydro-Québec meter by the gateway (`sensor.meter00_power`): the value with a
+  // pulsing dot while it is fresh, a click opens its history.
+  _power(m) {
+    var w = hlWatts(m.power);
+    if (w == null) return '';
+    var [v, u] = hlPowerText(w, this._fmtLang());
+    return `<button class="live" data-action="more" data-entity="${hlEsc(m.power.entity_id)}"><span class="lico"><ha-icon icon="mdi:flash"></ha-icon></span>` +
+      `<span class="ll">${hlEsc(this._t('power_now'))}<i class="pulse"></i></span><span class="lv">${v} <small>${u}</small></span></button>`;
+  }
+
   _body(m) {
     if (m.phase === 'unavailable' && !m.id) return '';
-    return this._event(m) + this._season(m) + this._consumption(m);
+    return this._event(m) + this._power(m) + this._season(m) + this._consumption(m);
   }
 
   _update() {
@@ -462,8 +473,17 @@ button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline
 .upd { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--secondary-text-color); }
 .upd ha-icon { --mdc-icon-size: 14px; }
 .mini { display: flex; flex-direction: column; gap: 4px; }
+.live { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 10px; min-width: 0; background: var(--secondary-background-color, rgba(128,128,128,.1)); }
+.lico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #f9a825; background: color-mix(in srgb, #f9a825 18%, transparent); }
+.lico ha-icon { --mdc-icon-size: 18px; }
+.ll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pulse { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--success-color, #43a047); animation: hl-live 2s ease-out infinite; }
+@keyframes hl-live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success-color, #43a047) 55%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+.lv { font-size: 18px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv small { font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }
+.mini .live { padding: 4px 8px 4px 4px; margin-top: 2px; } .mini .lico { width: 24px; height: 24px; } .mini .lico ha-icon { --mdc-icon-size: 16px; } .mini .lv { font-size: 16px; }
 .mini .big { font-size: 20px; }
 @container (max-width: 360px) { .temp, .hl-gw, .hl-link { display: none; } .banner .header { right: 92px; } .zbtn .header { right: 122px; } }
 @container (max-width: 250px) { .stt { display: none; } .st { padding: 5px; } .hl-scene { opacity: .55; } .banner .header { right: 12px; } .zbtn .header { right: 36px; } }
-@media (prefers-reduced-motion: reduce) { .hl-flake, .hl-smoke circle, .hl-link, .hl-led, .hl-sunw, .dots i.cur { animation: none; } .hl-smoke circle { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .hl-flake, .hl-smoke circle, .hl-link, .hl-led, .hl-sunw, .dots i.cur, .pulse { animation: none; } .hl-smoke circle { opacity: .6; } }
 `;

@@ -39,6 +39,7 @@ export default {
   winter: '{s} tél',
   events: '/ {n} esemény',
   consumption: 'Fogyasztás',
+  power_now: 'Pillanatnyi teljesítmény',
   kwh_daily: '{v} kWh ma',
   kwh_weekly: '{v} kWh ezen a héten',
   kwh_monthly: '{v} kWh ebben a hónapban',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Vezérelt eszközök megjelenítése',
   ed_show_season: 'A tél megjelenítése',
   ed_show_consumption: 'Fogyasztás megjelenítése',
+  ed_show_power: 'Pillanatnyi teljesítmény megjelenítése',
   ed_zoom: 'Részletek gomb',
   ed_room_count: 'Megjelenített helyiségek',
   ed_room_count_helper: 'A többi egy sorban összegezve',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energia csúcs',
   en_rate_current: 'Aktuális díj',
   en_cost_total: 'Mai költség',
+  en_power: 'Pillanatnyi teljesítmény',
 };

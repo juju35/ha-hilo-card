@@ -39,6 +39,7 @@ export default {
   winter: 'Winter {s}',
   events: '/ {n} Ereignisse',
   consumption: 'Verbrauch',
+  power_now: 'Aktuelle Leistung',
   kwh_daily: '{v} kWh heute',
   kwh_weekly: '{v} kWh diese Woche',
   kwh_monthly: '{v} kWh diesen Monat',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Gesteuerte Geräte anzeigen',
   ed_show_season: 'Winter anzeigen',
   ed_show_consumption: 'Verbrauch anzeigen',
+  ed_show_power: 'Aktuelle Leistung anzeigen',
   ed_zoom: 'Detail-Schaltfläche',
   ed_room_count: 'Angezeigte Räume',
   ed_room_count_helper: 'Die übrigen werden in einer Zeile summiert',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energie Spitze',
   en_rate_current: 'Aktueller Tarif',
   en_cost_total: 'Kosten heute',
+  en_power: 'Aktuelle Leistung',
 };

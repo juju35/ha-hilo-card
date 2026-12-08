@@ -39,6 +39,7 @@ export default {
   winter: 'Invierno {s}',
   events: '/ {n} eventos',
   consumption: 'Consumo',
+  power_now: 'Potencia instantánea',
   kwh_daily: '{v} kWh hoy',
   kwh_weekly: '{v} kWh esta semana',
   kwh_monthly: '{v} kWh este mes',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Mostrar los dispositivos controlados',
   ed_show_season: 'Mostrar el invierno',
   ed_show_consumption: 'Mostrar el consumo',
+  ed_show_power: 'Mostrar la potencia instantánea',
   ed_zoom: 'Botón de detalle',
   ed_room_count: 'Habitaciones mostradas',
   ed_room_count_helper: 'Las demás se suman en una línea',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energía punta',
   en_rate_current: 'Tarifa actual',
   en_cost_total: 'Coste de hoy',
+  en_power: 'Potencia instantánea',
 };

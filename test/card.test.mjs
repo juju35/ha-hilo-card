@@ -255,6 +255,21 @@ test("render: a name and hidden parts; the consumption folded until clicked", ()
   assert.match(out, /<button class="rn" data-action="more" data-entity="sensor.salon_hilo_energy_total">/);
 });
 
+test("live power: the meter's sensor found, W under 1 kW and kW above, in the full and the mini card; show_power hides it", () => {
+  assert.equal(hlFindRole({ states: { "sensor.salon_power": st("900"), "sensor.meter00_power": st("1840") } }, "power"), "sensor.meter00_power");
+  const hass = (v, unit = "W") => hassWith("off", [], { "sensor.meter00_power": { entity_id: "sensor.meter00_power", ...st(v, { unit_of_measurement: unit }) } });
+  const full = html(HiloCard, {}, hass("1840"));
+  assert.match(full, /class="live"[^>]*data-entity="sensor\.meter00_power"/);
+  assert.match(full, /Live power/);
+  assert.match(full, /1\.84 <small>kW<\/small>/);
+  assert.match(html(HiloCard, {}, hass("640")), /640 <small>W<\/small>/);
+  assert.match(html(HiloCard, {}, hass("2.5", "kW")), /2\.50 <small>kW<\/small>/);
+  assert.match(html(HiloMiniCard, { type: "custom:hilo-mini-card" }, hass("1840")), /class="mini"><button class="live"/);
+  assert.doesNotMatch(html(HiloCard, { show_power: false }, hass("1840")), /class="live"/);
+  assert.doesNotMatch(html(HiloCard, {}, hass("unavailable")), /class="live"/);
+  assert.doesNotMatch(html(HiloCard, { entities: { power: "sensor.nope" } }, hass("1840")), /class="live"/);
+});
+
 test("mini card: compact by default, a zoom button, two rows in the grid", () => {
   const card = new HiloMiniCard();
   card.setConfig({ type: "custom:hilo-mini-card" });

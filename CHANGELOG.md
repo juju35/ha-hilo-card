@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-08
+
+### Features
+- Live power: the home's power now, read from the Hydro-Québec smart meter by the Hilo gateway (`sensor.meter00_power`, found by itself or set with `entities.power`), on the full card and the mini card, with a pulsing dot; a tap opens its history. `show_power: false` hides it (#5).
+
 ## 1.0.0 - 2026-12-08
 
 ### Features

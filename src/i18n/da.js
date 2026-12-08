@@ -39,6 +39,7 @@ export default {
   winter: 'Vinter {s}',
   events: '/ {n} hændelser',
   consumption: 'Forbrug',
+  power_now: 'Aktuel effekt',
   kwh_daily: '{v} kWh i dag',
   kwh_weekly: '{v} kWh denne uge',
   kwh_monthly: '{v} kWh denne måned',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Vis styrede enheder',
   ed_show_season: 'Vis vinteren',
   ed_show_consumption: 'Vis forbrug',
+  ed_show_power: 'Vis aktuel effekt',
   ed_zoom: 'Detaljeknap',
   ed_room_count: 'Viste rum',
   ed_room_count_helper: 'De øvrige lægges sammen på én linje',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energi spids',
   en_rate_current: 'Aktuel takst',
   en_cost_total: 'Pris i dag',
+  en_power: 'Aktuel effekt',
 };

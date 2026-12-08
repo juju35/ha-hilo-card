@@ -46,16 +46,16 @@ export class HiloMiniCard extends HiloCard {
     if (ev.detail === 0) this.shadowRoot.querySelector('.zoom')?.focus({ preventScroll: true });
   }
 
-  // The compact body: during an event, the bar of its phases and the energy used against the allowance; else nothing
-  // (the banner tells the next event or the season).
+  // The compact body: during an event, the bar of its phases and the energy used against the allowance; the live power
+  // under them, or alone outside an event (the banner tells the next event or the season).
   _mini(m) {
-    var e = m.ev;
-    if (!e || !HL_ACTIVE.includes(m.phase)) return '';
+    var e = m.ev, power = this._power(m);
+    if (!e || !HL_ACTIVE.includes(m.phase)) return power ? `<div class="mini">${power}</div>` : '';
     var lang = this._fmtLang();
     var line = e.allowed > 0
       ? `<span class="big">${hlNum(e.used, lang)} <small>/ ${hlNum(e.allowed, lang)} kWh</small></span>` +
         `<span class="pbar${e.used >= e.allowed ? ' over' : ''}"><span style="width:${Math.min(100, (e.used / e.allowed) * 100).toFixed(1)}%"></span></span>`
       : '';
-    return `<div class="mini">${this._timeline(m, true)}${line}</div>`;
+    return `<div class="mini">${this._timeline(m, true)}${line}${power}</div>`;
   }
 }

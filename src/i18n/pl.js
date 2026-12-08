@@ -39,6 +39,7 @@ export default {
   winter: 'Zima {s}',
   events: '/ {n} zdarzeń',
   consumption: 'Zużycie',
+  power_now: 'Moc chwilowa',
   kwh_daily: '{v} kWh dziś',
   kwh_weekly: '{v} kWh w tym tygodniu',
   kwh_monthly: '{v} kWh w tym miesiącu',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Pokaż sterowane urządzenia',
   ed_show_season: 'Pokaż zimę',
   ed_show_consumption: 'Pokaż zużycie',
+  ed_show_power: 'Pokaż moc chwilową',
   ed_zoom: 'Przycisk szczegółów',
   ed_room_count: 'Pokazane pomieszczenia',
   ed_room_count_helper: 'Pozostałe są sumowane w jednym wierszu',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energia szczyt',
   en_rate_current: 'Bieżąca stawka',
   en_cost_total: 'Koszt dziś',
+  en_power: 'Moc chwilowa',
 };

@@ -39,6 +39,7 @@ export default {
   winter: 'Zima {s}',
   events: '/ {n} událostí',
   consumption: 'Spotřeba',
+  power_now: 'Okamžitý příkon',
   kwh_daily: '{v} kWh dnes',
   kwh_weekly: '{v} kWh tento týden',
   kwh_monthly: '{v} kWh tento měsíc',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Zobrazit řízená zařízení',
   ed_show_season: 'Zobrazit zimu',
   ed_show_consumption: 'Zobrazit spotřebu',
+  ed_show_power: 'Zobrazit okamžitý příkon',
   ed_zoom: 'Tlačítko detailu',
   ed_room_count: 'Zobrazené místnosti',
   ed_room_count_helper: 'Ostatní se sečtou na jednom řádku',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energie špička',
   en_rate_current: 'Aktuální sazba',
   en_cost_total: 'Náklady dnes',
+  en_power: 'Okamžitý příkon',
 };

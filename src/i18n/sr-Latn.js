@@ -39,6 +39,7 @@ export default {
   winter: 'Zima {s}',
   events: '/ {n} događaja',
   consumption: 'Potrošnja',
+  power_now: 'Trenutna snaga',
   kwh_daily: '{v} kWh danas',
   kwh_weekly: '{v} kWh ove nedelje',
   kwh_monthly: '{v} kWh ovog meseca',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Prikaži upravljane uređaje',
   ed_show_season: 'Prikaži zimu',
   ed_show_consumption: 'Prikaži potrošnju',
+  ed_show_power: 'Prikaži trenutnu snagu',
   ed_zoom: 'Dugme za detalje',
   ed_room_count: 'Prikazane prostorije',
   ed_room_count_helper: 'Ostale se sabiraju u jednom redu',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energija vrh',
   en_rate_current: 'Trenutna tarifa',
   en_cost_total: 'Trošak danas',
+  en_power: 'Trenutna snaga',
 };

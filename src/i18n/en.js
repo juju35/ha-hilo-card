@@ -39,6 +39,7 @@ export default {
   winter: 'Winter {s}',
   events: '/ {n} events',
   consumption: 'Consumption',
+  power_now: 'Live power',
   kwh_daily: '{v} kWh today',
   kwh_weekly: '{v} kWh this week',
   kwh_monthly: '{v} kWh this month',
@@ -64,6 +65,7 @@ export default {
   ed_show_devices: 'Show the controlled devices',
   ed_show_season: 'Show the winter',
   ed_show_consumption: 'Show the consumption',
+  ed_show_power: 'Show the live power',
   ed_zoom: 'Detail button',
   ed_room_count: 'Rooms shown',
   ed_room_count_helper: 'The others are summed on one line',
@@ -80,4 +82,5 @@ export default {
   en_energy_high: 'Energy peak',
   en_rate_current: 'Current rate',
   en_cost_total: 'Cost today',
+  en_power: 'Live power',
 };
