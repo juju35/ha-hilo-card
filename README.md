@@ -46,11 +46,11 @@ The card opens on an illustrated header: the house and the Hilo gateway on a win
 - Two cards: `hilo-card` and its mini version `hilo-mini-card` (compact, a detail button unfolds the full card)
 - The event's phases — pre-heat, reduction, recovery — on one bar sized by their real length, with a cursor at the current time, and the next event in the header (`Tomorrow 06:00–10:00`)
 - The participation mode and its setback (Moderate −3 °C, Bold −4 °C, Extreme −6 °C), from Hilo or from the `mode` option
-- The devices controlled during the event and those opted out
+- The devices controlled during the event and those opted out (shown only while an event is announced or under way, when Hilo gives the count)
 - The energy used against the allowance, then what is left (or how far over the limit), and the reward once Hilo has computed it; while pre-heating, when the allowance will be known
 - The live power of the home, read from the Hydro-Québec smart meter by the Hilo gateway (`sensor.meter00_power`), on the full card and the mini card; a tap opens its history
 - The winter: its events as 30 dots (Hilo calls at most 30 a winter, December 1 to March 31) and the rewards earned
-- Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers, the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
+- Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers (Tier 1: the energy billed at the base rate, the first 40 kWh a day on rate D / Flex D — the integration's `low` meter; Tier 2: the energy beyond that, billed at the higher rate — its `medium` meter), the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
 - Outdoor temperature on the banner; a tap on it, on the header icon or on a room opens its entity
 - Dates and times in Home Assistant's time format, and in the server's time zone when your profile asks for it
 - Automatic discovery of the Hilo entities, each of which can be overridden
@@ -160,7 +160,7 @@ entities:
 | `show_title` | both | `true` | Show the title |
 | `show_subtitle` | both | `true` | Show the subtitle (what comes next) |
 | `show_temperature` | both | `true` | Show the outdoor temperature on the banner |
-| `show_devices` | both | `true` | Show the devices controlled and opted out |
+| `show_devices` | both | `true` | During an event (announced or under way), show the number of devices Hilo controls and of those opted out; no effect outside an event |
 | `show_season` | both | `true` | Show the winter's events and rewards |
 | `show_consumption` | both | `true` | Show the consumption section |
 | `show_power` | both | `true` | Show the live power of the smart meter (`sensor.meter00_power`) |

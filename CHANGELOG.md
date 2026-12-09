@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-09
+
+### Fixes
+- French: the consumption tiers are called "Tranche 1" / "Tranche 2", Hydro-Québec's own words, instead of "Palier" (#7).
+- README: what `show_devices` does (the devices Hilo controls during an event, nothing outside one) and what the two tiers are (#7).
+
 ## 1.1.0 - 2026-12-08
 
 ### Features
