@@ -125,6 +125,12 @@ export class HiloCard extends HTMLElement {
 
   _s(id) { return id ? this._hass?.states?.[id] : undefined; }
 
+  // A room's energy: its meter, or the sum of its tier meters (those not reporting a number left out).
+  _roomValue(r) {
+    var v = (r.entities || [r.entity]).map((id) => Number(this._s(id)?.state)).filter(Number.isFinite);
+    return v.length ? v.reduce((s, x) => s + x, 0) : NaN;
+  }
+
   // The entity ids found by their name, kept while the set of entities stays the same: Home Assistant sends a new
   // state object on every change in the home, and looking them up means reading every entity id.
   _lookup(key, find) {
@@ -287,7 +293,7 @@ export class HiloCard extends HTMLElement {
       ? `<div class="tiers">${[['lo', low], ['me', med], ['hi', high]].filter(([, v]) => v > 0).map(([k, v]) => `<span class="${k}" style="flex:${v}"></span>`).join('')}</div>` +
         `<div class="tier-axis">${[['lo', low, 'tier_low'], ['me', med, 'tier_medium'], ['hi', high, 'tier_high']].filter(([, v]) => v > 0)
           .map(([k, v, t]) => `<span><i class="${k}"></i>${hlEsc(this._t(t))} · ${hlNum(v, lang)} kWh</span>`).join('')}</div>` : '';
-    var rooms = this._lookup('rooms', () => hlRooms(this._hass, this._config.rooms)).map((r) => ({ ...r, v: Number(this._s(r.entity)?.state) }))
+    var rooms = this._lookup('rooms', () => hlRooms(this._hass, this._config.rooms)).map((r) => ({ ...r, v: this._roomValue(r) }))
       .filter((r) => Number.isFinite(r.v) && r.v > 0);
     var own = rooms.filter((r) => !r.other).sort((x, y) => y.v - x.v), other = rooms.filter((r) => r.other);
     var k = Math.max(1, Number(this._config.room_count) || 4);

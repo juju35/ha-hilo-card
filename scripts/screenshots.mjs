@@ -221,7 +221,12 @@ const hassFor = (state, events, { temp = "-18", rewards = "38.60", hist = histor
   add("sensor.home_hilo_gateway_hilo_rate_current", "0.4521", { Plan: "flex d" });
   // The smart meter's live power, in W.
   add("sensor.meter00_power", power, { unit_of_measurement: "W", device_class: "power" });
-  for (const [id, name, v] of rooms) add(`sensor.${id}_hilo_energy_total`, String(v), { friendly_name: `${name} Hilo Energy Total` });
+  // The current integration's per-device tier meters (switched by `select.<device>_hilo_energy`), summed by the card.
+  for (const [id, name, v] of rooms) {
+    add(`select.${id}_hilo_energy`, "low", { options: ["low", "medium", "high"] });
+    add(`sensor.${id}_hilo_energy_low`, String(v), { friendly_name: `${name} Hilo Energy Low`, unit_of_measurement: "kWh" });
+    add(`sensor.${id}_hilo_energy_medium`, "0", { friendly_name: `${name} Hilo Energy Medium`, unit_of_measurement: "kWh" });
+  }
   return { states, config: { currency: "CAD" } };
 };
 

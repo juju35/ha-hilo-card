@@ -160,6 +160,32 @@ test("rooms: the per-device meters, total left out, the unknown source as other 
   assert.deepEqual([...hlRooms(hass, [{ entity: "sensor.salon_hilo_energy_total", name: "Living" }, "sensor.nope"]).map((x) => x.name)], ["Living"]);
 });
 
+test("rooms: the per-tier meters of the current integration, summed per device; a tariff select in `rooms`", () => {
+  const hass = { states: {
+    "select.hilo_energy_total": st("low"), "sensor.hilo_energy_total_low": st("9"), "sensor.hilo_energy_total_low_cost": st("1"),
+    "select.salon_hilo_energy": st("low"), "sensor.salon_salon_hilo_energy": st("900"),
+    "sensor.salon_hilo_energy_low": st("2", { friendly_name: "Salon Hilo Energy Low" }), "sensor.salon_hilo_energy_medium": st("1"),
+    "sensor.unknown_source_tracker_hilo_energy_low": st("1"), "sensor.ch_invites_hilo_energy_high": st("0.5"),
+  } };
+  assert.deepEqual(JSON.parse(JSON.stringify(hlRooms(hass).map((x) => [x.entities, x.name, x.other]))), [
+    [["sensor.salon_hilo_energy_low", "sensor.salon_hilo_energy_medium"], "Salon", false],
+    [["sensor.ch_invites_hilo_energy_high"], "Ch invites", false],
+    [["sensor.unknown_source_tracker_hilo_energy_low"], "Unknown source tracker", true]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(hlRooms(hass, [{ entity: "select.salon_hilo_energy", name: "Living" }, "select.nope_hilo_energy"])
+    .map((x) => [x.entities, x.name]))), [[["sensor.salon_hilo_energy_low", "sensor.salon_hilo_energy_medium"], "Living"]]);
+});
+
+test("render: a room's tier meters are summed", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("24.8"),
+    "sensor.salon_hilo_energy_low": st("4", { friendly_name: "Salon Hilo Energy Low" }), "sensor.salon_hilo_energy_medium": st("2.5") });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.match(card.shadowRoot.innerHTML, /data-entity="sensor.salon_hilo_energy_low">Salon<\/button>.*?<span class="rv">6\.5<\/span>/s);
+});
+
 test("render: a reduction shows its phases, the cursor, the allowance and what is left", () => {
   const out = html(HiloCard, {}, hassWith("reduction", [event(-1)]));
   assert.match(out, /phase-reduction/);
