@@ -50,7 +50,7 @@ The card opens on an illustrated header: the house and the Hilo gateway on a win
 - The energy used against the allowance, then what is left (or how far over the limit), and the reward once Hilo has computed it; while pre-heating, when the allowance will be known
 - The live power of the home, read from the Hydro-Québec smart meter by the Hilo gateway (`sensor.meter00_power`), on the full card and the mini card; a tap opens its history
 - The winter: its events as 30 dots (Hilo calls at most 30 a winter, December 1 to March 31) and the rewards earned
-- Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers (Tier 1: the energy billed at the base rate, the first 40 kWh a day on rate D / Flex D — the integration's `low` meter; Tier 2: the energy beyond that, billed at the higher rate — its `medium` meter), the biggest rooms (the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
+- Consumption, folded under its title (it folds back on a click elsewhere): the total of the integration's meter period (today by default; this week or this month when the meters reset weekly or monthly) and its cost, the current rate with its tier — a Flex D peak event shows in red —, the split between the two tiers (Tier 1: the energy billed at the base rate, the first 40 kWh a day on rate D / Flex D — the integration's `low` meter; Tier 2: the energy beyond that, billed at the higher rate — its `medium` meter), the biggest rooms (each device's meters: its `_hilo_energy_low` / `_medium` / `_high` tier meters summed, or a single `_hilo_energy_total` meter on older setups; the others summed on one line, the loads Hilo does not see apart), and the date of the data when Hilo only gives it the next day
 - Outdoor temperature on the banner; a tap on it, on the header icon or on a room opens its entity
 - Dates and times in Home Assistant's time format, and in the server's time zone when your profile asks for it
 - Automatic discovery of the Hilo entities, each of which can be overridden
@@ -137,9 +137,9 @@ room_count: 4
 illustration_theme: auto
 language: fr
 rooms:
-  - entity: sensor.salon_hilo_energy_total
+  - entity: select.salon_hilo_energy
     name: Living room
-  - sensor.cuisine_hilo_energy_total
+  - select.cuisine_hilo_energy
 entities:
   rewards: sensor.recompenses_hilo
   outdoor: sensor.outdoor_weather_hilo
@@ -168,7 +168,7 @@ entities:
 | `illustration_theme` | both | `auto` | `auto` follows Home Assistant's theme, `day` or `night` forces it |
 | `language` | both | auto | Force a language (see [Translations](#translations)) |
 | `zoom` | mini | `true` | Show the detail button that unfolds the full card |
-| `rooms` | both | auto | **YAML only.** The room meters to list: entity ids, or `{ entity, name }` |
+| `rooms` | both | auto | **YAML only.** The rooms to list: entity ids, or `{ entity, name }` — a room's tariff select (`select.<device>_hilo_energy`, its tier meters summed) or a single energy meter |
 | `entities` | both | auto | Override any discovered entity: `rewards`, `outdoor`, `energy_low`, `energy_medium`, `energy_high`, `rate_current`, `cost_total`, `power` |
 
 "both": the mini card uses the option in its unfolded view too.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 - 2026-12-10
+
+### Fixes
+- Rooms: the per-device meters of the current Hilo integration are found — one meter per tier (`sensor.<device>_hilo_energy_low`, `_medium`, `_high`), summed per room — besides the single `_hilo_energy_total` meter of older setups; in `rooms`, a room's tariff select (`select.<device>_hilo_energy`) stands for its tier meters (#9).
+
 ## 1.1.1 - 2026-12-09
 
 ### Fixes
