@@ -355,3 +355,21 @@ test("morph: keeps nodes of the same kind and updates their text", () => {
   assert.equal(a.childNodes[0], keep);
   assert.equal(keep.childNodes[0].nodeValue, "new");
 });
+
+test("charter: no filled button — only tiles, rows and the banner's frosted buttons, tiles with a 10 px radius", () => {
+  for (const Card of [HiloCard, HiloMiniCard]) {
+    const h = html(Card, {}, hassWith("scheduled", [event(5)]));
+    const css = [...h.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+    // No text button: the clickable rows and tiles are tiles (neutral face), the banner's buttons keep their frosted face.
+    assert.doesNotMatch(h, /class="btn\b/);
+    for (const [, sel, body] of css.matchAll(/([^{}]*\.btn\b[^{}]*)\{([^}]*)\}/g)) {
+      if (/:hover/.test(sel)) continue;
+      const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+      if (bg) assert.equal(bg[1].trim(), "transparent", `${sel.trim()} is filled: ${bg[1]}`);
+    }
+    for (const sel of ["tile", "index", "live"]) {
+      const rule = css.match(new RegExp(`(?:^|\\n)\\.${sel} \\{([^}]*)\\}`));
+      if (rule) assert.match(rule[1], /border-radius: 10px/, sel);
+    }
+  }
+});
