@@ -40,8 +40,9 @@ export function hlFindRole(hass, role, overrides) {
 // (`sensor.<device>_hilo_energy_total`, the single tariff "total"), or one per tier (`sensor.<device>_hilo_energy_low`,
 // `_medium`, `_high`, switched by `select.<device>_hilo_energy`) summed here — both over the integration's meter period.
 // The home total and its tier meters are left out. The meter of the consumption Hilo does not see
-// (`unknown_source_tracker`) comes last, as "other loads". `rooms` (YAML) replaces the list: entity ids, or
-// { entity, name } objects; a room's tariff select (`select.<device>_hilo_energy`) stands for its tier meters.
+// (`unknown_source_tracker`) comes last, as "other loads" (also when listed in `rooms`). `rooms` (YAML) replaces the
+// list: entity ids, or { entity, name } objects; a room's tariff select (`select.<device>_hilo_energy`) stands for its
+// tier meters. Without that meter (the integration retires it), the card works the other loads out itself.
 var HL_TIER_METER = /^sensor\.(.+)_hilo_energy_(low|medium|high)$/;
 export function hlRooms(hass, rooms) {
   var states = hass?.states || {};
@@ -56,7 +57,7 @@ export function hlRooms(hass, rooms) {
     return rooms.map((r) => (typeof r === 'string' ? { entity: r } : r || {})).flatMap((r) => {
       var sel = /^select\.(.+)_hilo_energy$/.exec(r.entity || '');
       var ids = sel ? tiers(sel[1]) : states[r.entity] ? [r.entity] : [];
-      return ids.length ? [{ ...room(sel ? sel[1] : '', ids, r.name), other: false }] : [];
+      return ids.length ? [room(sel ? sel[1] : r.entity, ids, r.name)] : [];
     });
   }
   var ids = Object.keys(states);

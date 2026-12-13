@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-13
+
+### Features
+- Rooms: "Other loads" is shown without the integration's unknown source meter — the total less the rooms, as Home Assistant's energy dashboard counts its untracked consumption — so it stays when `rooms` lists the tariff selects and once the integration retires `unknown_source_tracker` (gone, or left unavailable); that meter, while it has a value (found or listed in `rooms`), still comes first. With a partial `rooms`, the remainder also counts the Hilo devices left out (#13).
+
 ## 1.1.3 - 2026-12-12
 
 ### Fixes

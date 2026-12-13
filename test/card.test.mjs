@@ -186,6 +186,50 @@ test("render: a room's tier meters are summed", () => {
   assert.match(card.shadowRoot.innerHTML, /data-entity="sensor.salon_hilo_energy_low">Salon<\/button>.*?<span class="rv">6\.5<\/span>/s);
 });
 
+test("rooms: the unknown source meter listed in `rooms` is still the other loads", () => {
+  const hass = { states: { "sensor.salon_hilo_energy_low": st("2"), "sensor.unknown_source_tracker_hilo_energy_low": st("1") } };
+  assert.deepEqual(JSON.parse(JSON.stringify(hlRooms(hass, ["select.salon_hilo_energy", "select.unknown_source_tracker_hilo_energy"]).map((x) => x.other))), [false, true]);
+});
+
+test("render: without the unknown source meter, the other loads are the total less the rooms", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card", rooms: [{ entity: "select.salon_hilo_energy", name: "Salon" }] });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("10"), "sensor.salon_hilo_energy_low": st("4"), "sensor.salon_hilo_energy_medium": st("2.5") });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.match(card.shadowRoot.innerHTML, /<span class="rn other">Other loads<\/span>.*?<span class="rv">3\.5<\/span>/s);
+});
+
+test("render: an unavailable unknown source meter (retired) leaves the other loads computed", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("10"), "sensor.salon_hilo_energy_low": st("4"),
+    "sensor.unknown_source_tracker_hilo_energy_low": st("unavailable", { restored: true }) });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.match(card.shadowRoot.innerHTML, /<span class="rn other">Other loads<\/span>.*?<span class="rv">6\.0<\/span>/s);
+});
+
+test("render: the unknown source meter wins over the computed other loads; nothing left, no line", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("10"), "sensor.salon_hilo_energy_low": st("4"),
+    "sensor.unknown_source_tracker_hilo_energy_low": st("1") });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.equal((card.shadowRoot.innerHTML.match(/Other loads/g) || []).length, 1);
+  assert.match(card.shadowRoot.innerHTML, /data-entity="sensor.unknown_source_tracker_hilo_energy_low">Other loads/);
+  card.setConfig({ type: "custom:hilo-card", rooms: ["select.salon_hilo_energy"] });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("4"), "sensor.salon_hilo_energy_low": st("4") });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /Other loads/);
+});
+
 test("render: a reduction shows its phases, the cursor, the allowance and what is left", () => {
   const out = html(HiloCard, {}, hassWith("reduction", [event(-1)]));
   assert.match(out, /phase-reduction/);
