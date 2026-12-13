@@ -201,6 +201,17 @@ test("render: without the unknown source meter, the other loads are the total le
   assert.match(card.shadowRoot.innerHTML, /<span class="rn other">Other loads<\/span>.*?<span class="rv">3\.5<\/span>/s);
 });
 
+test("render: an unavailable unknown source meter (retired) leaves the other loads computed", () => {
+  const card = new HiloCard();
+  card.setConfig({ type: "custom:hilo-card" });
+  card.hass = hassWith("off", [], { "sensor.hilo_energy_total_low": st("10"), "sensor.salon_hilo_energy_low": st("4"),
+    "sensor.unknown_source_tracker_hilo_energy_low": st("unavailable", { restored: true }) });
+  card._open = true;
+  card._sig = null;
+  card._update();
+  assert.match(card.shadowRoot.innerHTML, /<span class="rn other">Other loads<\/span>.*?<span class="rv">6\.0<\/span>/s);
+});
+
 test("render: the unknown source meter wins over the computed other loads; nothing left, no line", () => {
   const card = new HiloCard();
   card.setConfig({ type: "custom:hilo-card" });

@@ -301,10 +301,10 @@ export class HiloCard extends HTMLElement {
     var list = shown.map((r) => [hlEsc(r.name), r.v, '', r.entity]);
     if (rest.length) list.push([hlEsc(this._t('others', { n: rest.length })), rest.reduce((s, r) => s + r.v, 0), ' other', '']);
     for (var r of other) list.push([hlEsc(this._t('other_loads')), r.v, ' other', r.entity]);
-    // Without the integration's unknown source meter, the other loads are what the rooms leave of the total, as Home
+    // Without the integration's unknown source meter (missing, or left unavailable once retired), the other loads are what the rooms leave of the total, as Home
     // Assistant's energy dashboard shows its untracked consumption; a gap under 0.05 kWh is the meters' lag, not a load.
     var left = total - own.reduce((s, x) => s + x.v, 0);
-    if (!found.some((x) => x.other) && own.length && left >= 0.05) list.push([hlEsc(this._t('other_loads')), left, ' other', '']);
+    if (!found.some((x) => x.other && Number.isFinite(this._roomValue(x))) && own.length && left >= 0.05) list.push([hlEsc(this._t('other_loads')), left, ' other', '']);
     var max = Math.max(...list.map((r) => r[1]), 0.001);
     var rows = list.length ? `<div class="rooms">${list.map(([n, v, o, id]) => (id ? `<button class="rn${o}" data-action="more" data-entity="${hlEsc(id)}">${n}</button>` : `<span class="rn${o}">${n}</span>`) +
       `<span class="rb"><span class="${o.trim()}" style="width:${((v / max) * 100).toFixed(1)}%"></span></span><span class="rv">${hlNum(v, lang)}</span>`).join('')}</div>` : '';
