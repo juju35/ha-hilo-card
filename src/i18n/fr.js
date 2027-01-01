@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Bouton de détail',
   ed_room_count: 'Pièces affichées',
   ed_room_count_helper: 'Les autres sont additionnées sur une ligne',
+  ed_animations: 'Animations',
   ed_illustration_theme: 'Illustration',
   theme_auto: 'Automatique',
   theme_day: 'Jour',

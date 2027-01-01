@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Tlačidlo detailu',
   ed_room_count: 'Zobrazené miestnosti',
   ed_room_count_helper: 'Ostatné sa sčítajú v jednom riadku',
+  ed_animations: 'Animácie',
   ed_illustration_theme: 'Ilustrácia',
   theme_auto: 'Automaticky',
   theme_day: 'Deň',

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Кнопка подробиць',
   ed_room_count: 'Показані кімнати',
   ed_room_count_helper: 'Решта сумується в одному рядку',
+  ed_animations: 'Анімації',
   ed_illustration_theme: 'Ілюстрація',
   theme_auto: 'Автоматично',
   theme_day: 'День',

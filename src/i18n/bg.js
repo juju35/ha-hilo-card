@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Бутон за детайли',
   ed_room_count: 'Показани стаи',
   ed_room_count_helper: 'Останалите се сумират на един ред',
+  ed_animations: 'Анимации',
   ed_illustration_theme: 'Илюстрация',
   theme_auto: 'Автоматично',
   theme_day: 'Ден',

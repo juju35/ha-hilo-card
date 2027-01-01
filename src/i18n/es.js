@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Botón de detalle',
   ed_room_count: 'Habitaciones mostradas',
   ed_room_count_helper: 'Las demás se suman en una línea',
+  ed_animations: 'Animaciones',
   ed_illustration_theme: 'Ilustración',
   theme_auto: 'Automático',
   theme_day: 'Día',

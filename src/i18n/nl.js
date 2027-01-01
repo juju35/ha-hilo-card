@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Detailknop',
   ed_room_count: 'Getoonde kamers',
   ed_room_count_helper: 'De overige worden op één regel opgeteld',
+  ed_animations: 'Animaties',
   ed_illustration_theme: 'Illustratie',
   theme_auto: 'Automatisch',
   theme_day: 'Dag',

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Buton de detalii',
   ed_room_count: 'Camere afișate',
   ed_room_count_helper: 'Celelalte sunt însumate pe un rând',
+  ed_animations: 'Animații',
   ed_illustration_theme: 'Ilustrație',
   theme_auto: 'Automat',
   theme_day: 'Zi',
