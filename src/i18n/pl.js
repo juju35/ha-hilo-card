@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Przycisk szczegółów',
   ed_room_count: 'Pokazane pomieszczenia',
   ed_room_count_helper: 'Pozostałe są sumowane w jednym wierszu',
+  ed_animations: 'Animacje',
   ed_illustration_theme: 'Ilustracja',
   theme_auto: 'Automatycznie',
   theme_day: 'Dzień',

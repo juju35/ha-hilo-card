@@ -169,6 +169,7 @@ entities:
 | `show_power` | both | `true` | Show the live power of the smart meter (`sensor.meter00_power`) |
 | `room_count` | both | `4` | Rooms listed before the others are summed |
 | `illustration_theme` | both | `auto` | `auto` follows Home Assistant's theme, `day` or `night` forces it |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `language` | both | auto | Force a language (see [Translations](#translations)) |
 | `zoom` | mini | `true` | Show the detail button that unfolds the full card |
 | `rooms` | both | auto | **YAML only.** The rooms to list: entity ids, or `{ entity, name }` — a room's tariff select (`select.<device>_hilo_energy`, its tier meters summed) or a single energy meter. Without the `unknown_source_tracker` meter, *Other loads* is the total less the listed rooms: it then also counts the Hilo devices left out of the list |

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Detaļu poga',
   ed_room_count: 'Rādītās telpas',
   ed_room_count_helper: 'Pārējās summētas vienā rindā',
+  ed_animations: 'Animācijas',
   ed_illustration_theme: 'Ilustrācija',
   theme_auto: 'Automātiski',
   theme_day: 'Diena',

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Részletek gomb',
   ed_room_count: 'Megjelenített helyiségek',
   ed_room_count_helper: 'A többi egy sorban összegezve',
+  ed_animations: 'Animációk',
   ed_illustration_theme: 'Illusztráció',
   theme_auto: 'Automatikus',
   theme_day: 'Nappal',

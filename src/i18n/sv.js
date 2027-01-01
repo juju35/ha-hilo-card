@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Detaljknapp',
   ed_room_count: 'Visade rum',
   ed_room_count_helper: 'Övriga summeras på en rad',
+  ed_animations: 'Animationer',
   ed_illustration_theme: 'Illustration',
   theme_auto: 'Automatiskt',
   theme_day: 'Dag',

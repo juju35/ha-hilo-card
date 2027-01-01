@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Dugme za detalje',
   ed_room_count: 'Prikazane prostorije',
   ed_room_count_helper: 'Ostale se sabiraju u jednom redu',
+  ed_animations: 'Animacije',
   ed_illustration_theme: 'Ilustracija',
   theme_auto: 'Automatski',
   theme_day: 'Dan',

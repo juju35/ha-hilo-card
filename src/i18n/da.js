@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Detaljeknap',
   ed_room_count: 'Viste rum',
   ed_room_count_helper: 'De øvrige lægges sammen på én linje',
+  ed_animations: 'Animationer',
   ed_illustration_theme: 'Illustration',
   theme_auto: 'Automatisk',
   theme_day: 'Dag',

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Detail-Schaltfläche',
   ed_room_count: 'Angezeigte Räume',
   ed_room_count_helper: 'Die übrigen werden in einer Zeile summiert',
+  ed_animations: 'Animationen',
   ed_illustration_theme: 'Illustration',
   theme_auto: 'Automatisch',
   theme_day: 'Tag',

@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Gumb za podrobnosti',
   ed_room_count: 'Prikazani prostori',
   ed_room_count_helper: 'Ostali se seštejejo v eni vrstici',
+  ed_animations: 'Animacije',
   ed_illustration_theme: 'Ilustracija',
   theme_auto: 'Samodejno',
   theme_day: 'Dan',

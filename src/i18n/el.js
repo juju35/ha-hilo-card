@@ -69,6 +69,7 @@ export default {
   ed_zoom: 'Κουμπί λεπτομερειών',
   ed_room_count: 'Εμφανιζόμενοι χώροι',
   ed_room_count_helper: 'Οι υπόλοιποι αθροίζονται σε μία γραμμή',
+  ed_animations: 'Κινούμενα σχέδια',
   ed_illustration_theme: 'Εικονογράφηση',
   theme_auto: 'Αυτόματα',
   theme_day: 'Ημέρα',
